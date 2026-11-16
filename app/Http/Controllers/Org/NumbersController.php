@@ -21,10 +21,12 @@ class NumbersController extends Controller
         $seats = $access->formation()->seatIdsHeldBy($access->id());
         $list = Metric::whereIn('owner_seat_id', $seats ?: [0])->whereNull('archived_at')->with('teamSeat')->orderBy('team_seat_id')->orderBy('sort_order')->get();
         $week = $metrics->cal()->currentWeekStart();
+        $waiting = $list->reject(fn ($m) => $metrics->isDue($m, $week));
+        $list = $list->filter(fn ($m) => $metrics->isDue($m, $week))->values();
         $values = MetricValue::whereIn('metric_id', $list->pluck('id'))->where('week_start', $week->toDateString())->get()->keyBy('metric_id');
         $last = MetricValue::whereIn('metric_id', $list->pluck('id'))->where('week_start', $week->subWeek()->toDateString())->get()->keyBy('metric_id');
 
-        return view('numbers.index', ['list' => $list, 'week' => $week, 'values' => $values, 'last' => $last, 'cal' => $metrics->cal(), 'currency' => $tenant->organization->currency]);
+        return view('numbers.index', ['list' => $list, 'week' => $week, 'values' => $values, 'last' => $last, 'waiting' => $waiting, 'cal' => $metrics->cal(), 'currency' => $tenant->organization->currency]);
     }
 
     public function store(Request $request, Access $access, Metrics $metrics)
@@ -33,7 +35,7 @@ class NumbersController extends Controller
         $d = $request->validate(['values' => 'array', 'values.*' => 'nullable|string|max:40']);
         $week = $metrics->cal()->currentWeekStart()->toDateString();
         $seats = $access->formation()->seatIdsHeldBy($access->id());
-        $list = Metric::whereIn('owner_seat_id', $seats ?: [0])->whereNull('archived_at')->get()->keyBy('id');
+        $list = Metric::whereIn('owner_seat_id', $seats ?: [0])->whereNull('archived_at')->get()->filter(fn ($m) => $metrics->isDue($m, $metrics->cal()->currentWeekStart()))->keyBy('id');
         $errors = [];
         DB::transaction(function () use ($d, $list, $metrics, $week, &$errors) {
             foreach ($d['values'] ?? [] as $id => $raw) {

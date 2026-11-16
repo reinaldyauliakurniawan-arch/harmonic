@@ -50,7 +50,7 @@ class MetricController extends Controller
     {
         return [
             'name' => 'required|string|min:2|max:120', 'description' => 'nullable|string|max:500',
-            'owner_seat_id' => 'required|integer', 'unit' => 'required|in:number,percent,currency,hours',
+            'owner_seat_id' => 'required|integer', 'unit' => 'required|in:number,percent,currency,hours', 'frequency' => 'sometimes|in:weekly,monthly,quarterly',
             'decimals' => 'required|integer|between:0,2', 'operator' => 'required|in:gte,lte,eq,gt,lt,between',
             'goal_value' => 'required|numeric|between:-99999999999,99999999999', 'goal_value_max' => 'nullable|required_if:operator,between|numeric|gt:goal_value',
             'quarter_rollup' => 'required|in:sum,average,latest', 'auto_problem_after' => 'nullable|integer|between:1,4',

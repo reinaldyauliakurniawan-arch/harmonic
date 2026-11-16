@@ -64,6 +64,7 @@
                                                 <span class="row-tools"><button type="button" class="icon-btn" @click="up" aria-label="Move {{ $m->name }} up"><x-icon name="chevron-up" :size="14" /></button><button type="button" class="icon-btn" @click="down" aria-label="Move {{ $m->name }} down"><x-icon name="chevron-down" :size="14" /></button></span>
                                             @endif
                                         </div>
+                                        @if ($freq = \App\Services\Metrics::frequencyLabel($m->frequency))<p class="text-caption text-ink-muted">{{ $freq }}</p>@endif
                                     </td>
                                     <td class="whitespace-nowrap text-ink-secondary">{{ \App\Services\Metrics::goalLabel($m->operator, $m->goal_value, $m->goal_value_max, $m->unit, (int) $m->decimals, $currency) }}</td>
                                     @foreach ($weeks as $i => $w)

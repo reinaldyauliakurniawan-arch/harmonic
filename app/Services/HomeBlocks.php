@@ -53,7 +53,7 @@ class HomeBlocks
 
         $myMetrics = Metric::whereIn('owner_seat_id', $mySeats ?: [0])->whereNull('archived_at')->get();
         $entered = MetricValue::whereIn('metric_id', $myMetrics->pluck('id'))->where('week_start', $week->toDateString())->pluck('metric_id')->all();
-        $numbers = $myMetrics->reject(fn ($m) => in_array($m->id, $entered, true))->values();
+        $numbers = $myMetrics->reject(fn ($m) => in_array($m->id, $entered, true) || ! app(Metrics::class)->isDue($m, $week))->values();
         $tasks = Task::whereIn('status', ['todo', 'doing'])->where(fn ($q) => $q->where('responsible_id', $me)->orWhere('accountable_id', $me))
             ->where('due_date', '<=', $week->addDays(6)->toDateString())->orderBy('due_date')->limit(25)->get();
         $stale = Mission::where('owner_id', $me)->whereIn('status', ['on_track', 'off_track'])->where('quarter_start', '<=', $today->toDateString())

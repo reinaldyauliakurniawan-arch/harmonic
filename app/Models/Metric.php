@@ -11,7 +11,7 @@ class Metric extends Model
 {
     use BelongsToOrganization;
 
-    protected $fillable = ['name', 'description', 'team_seat_id', 'owner_seat_id', 'unit', 'decimals', 'operator', 'goal_value', 'goal_value_max', 'quarter_rollup', 'auto_problem_after'];
+    protected $fillable = ['name', 'description', 'team_seat_id', 'owner_seat_id', 'unit', 'frequency', 'decimals', 'operator', 'goal_value', 'goal_value_max', 'quarter_rollup', 'auto_problem_after'];
 
     protected function casts(): array
     {

@@ -1,7 +1,9 @@
 <x-app title="My Numbers">
     <x-page-header title="My Numbers" :description="'The metrics your seats own. This week starts '.\App\Services\Calendar::formatDate($week).'.'" />
     <x-errors />
-    @if ($list->isEmpty())
+    @if ($list->isEmpty() && $waiting->isNotEmpty())
+        <x-empty heading="Nothing due this week" :text="'Next up: '.$waiting->map(fn ($m) => $m->name.' ('.strtolower(\App\Services\Metrics::frequencyLabel($m->frequency)).')')->join(', ').'.'" />
+    @elseif ($list->isEmpty())
         <x-empty heading="You own no numbers yet" text="Every seat should own at least one number. Ask your team leader to add a metric for your seat." />
     @else
         <form method="POST" action="{{ route('org.numbers.store') }}" class="max-w-xl" novalidate>
@@ -18,6 +20,7 @@
                 @endforeach
             </div>
             <button class="btn btn-primary mt-4 w-full sm:w-auto">Save this week</button>
+            @if ($waiting->isNotEmpty())<p class="help mt-3">Not due this week: {{ $waiting->pluck('name')->join(', ') }}.</p>@endif
         </form>
     @endif
 </x-app>

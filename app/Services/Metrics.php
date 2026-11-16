@@ -78,10 +78,25 @@ class Metrics
     }
 
     /** Owner may enter the current and previous quarter; the team leader any week; future weeks never (M-03). */
+    /** Monthly metrics are due in the week holding the month's last day, quarterly ones in the quarter's 13th week. */
+    public function isDue(Metric $metric, CarbonInterface $week): bool
+    {
+        return match ($metric->frequency) {
+            'monthly' => $week->copy()->endOfMonth()->toDateString() <= $week->copy()->addDays(6)->toDateString(),
+            'quarterly' => $this->cal()->weekNumber($week) === 13,
+            default => true,
+        };
+    }
+
+    public static function frequencyLabel(string $frequency): ?string
+    {
+        return ['monthly' => 'Monthly, due in the week the month ends', 'quarterly' => 'Quarterly, due in week 13'][$frequency] ?? null;
+    }
+
     public function canEnter(Metric $metric, CarbonInterface $week): bool
     {
         $cal = $this->cal();
-        if ($week->gt($cal->currentWeekStart())) {
+        if ($week->gt($cal->currentWeekStart()) || ! $this->isDue($metric, $week)) {
             return false;
         }
         if ($this->access->leads($metric->team_seat_id)) {
@@ -212,6 +227,9 @@ class Metrics
         }
         $cal = $this->cal();
         if ($metric?->created_at && $week->lt($cal->weekStart($cal->local($metric->created_at)))) {
+            return null;
+        }
+        if ($metric && ! $this->isDue($metric, $week)) {
             return null;
         }
 

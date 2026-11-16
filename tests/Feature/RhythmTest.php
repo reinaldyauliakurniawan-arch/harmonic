@@ -389,3 +389,30 @@ test('mission plan: four quarters, Annual Priority goals, moving between quarter
     actAs($t['lead'])->put(ou('missions.update', [$m]), ['title' => 'Open the Surabaya office', 'done_definition' => 'Office signed and staffed', 'annual_goal' => 'Grow revenue 20%'])->assertSessionHasNoErrors();
     expect($m->fresh()->annual_goal)->toBe('Grow revenue 20%');
 });
+
+test('monthly and quarterly metrics are due only in the week the period ends', function () {
+    $t = orgTree();
+    $m = mkMetric($t, ['frequency' => 'monthly']);
+    $m->forceFill(['created_at' => '2026-10-01 00:00:00'])->save();
+    $svc = app(Metrics::class);
+    $w = fn ($d) => now()->parse($d);
+    expect($svc->isDue($m, $w('2026-10-26')))->toBeTrue()->and($svc->isDue($m, $w('2026-11-02')))->toBeFalse()->and($svc->isDue($m, $w('2026-11-30')))->toBeTrue();
+    expect($svc->cellStatus(null, $w('2026-11-02'), $m))->toBeNull()->and($svc->cellStatus(null, $w('2026-10-26'), $m))->toBe('missing');
+    $q = mkMetric($t, ['name' => 'Churn', 'frequency' => 'quarterly']);
+    expect($svc->isDue($q, $w('2026-12-28')))->toBeTrue()->and($svc->isDue($q, $w('2026-12-21')))->toBeFalse();
+
+    actAs($t['rep'])->postJson(ou('metrics.value', [$m]), ['week_start' => '2026-11-02', 'value' => '9'])->assertForbidden();
+    actAs($t['rep'])->postJson(ou('metrics.value', [$m]), ['week_start' => '2026-10-26', 'value' => '41'])->assertOk()->assertJson(['status' => 'on']);
+    actAs($t['rep'])->get(ou('metrics.index', ['team' => $t['sales']->id]))->assertOk()->assertSee('Monthly, due in the week the month ends');
+
+    actAs($t['rep'])->get(ou('numbers.index'))->assertOk()->assertSee('Nothing due this week')->assertDontSee('Save this week');
+    actAs($t['rep'])->get(ou('home'))->assertDontSee('Qualified leads');
+    $this->travelTo(now()->parse('2026-12-01 03:00:00'));
+    actAs($t['rep'])->get(ou('numbers.index'))->assertOk()->assertSee('Qualified leads')->assertSee('Not due this week: Churn');
+    actAs($t['rep'])->post(ou('numbers.store'), ['values' => [$m->id => '50', $q->id => '3']])->assertSessionHasNoErrors();
+    expect(MetricValue::where('week_start', '2026-11-30')->pluck('metric_id')->all())->toBe([$m->id]);
+
+    actAs($t['lead'])->post(ou('metrics.store'), ['team_seat_id' => $t['sales']->id, 'name' => 'Revenue', 'owner_seat_id' => $t['repSeat']->id, 'unit' => 'number', 'frequency' => 'monthly',
+        'decimals' => 0, 'operator' => 'gte', 'goal_value' => 100, 'quarter_rollup' => 'sum', 'auto_problem_after' => 2])->assertSessionHasNoErrors();
+    expect(Metric::where('name', 'Revenue')->value('frequency'))->toBe('monthly');
+});

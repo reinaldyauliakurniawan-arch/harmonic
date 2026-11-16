@@ -554,7 +554,9 @@ A metric is owned by a seat, belongs to a team, and is judged weekly against a g
 | `currency` | 1500000 | IDR 1,500,000 (organization currency) |
 | `hours` | 2.5 | 2.5 h |
 
-**M-01 Create or edit a metric** (leads(team) or Org Admin). Fields: name (2–120), description (optional, up to 500), owner seat (the team's head seat or one of its child seats), unit, decimals (0–2), operator, goal (and goal max for `between`), quarter roll-up (sum, average, latest), auto-problem threshold (off, 1–4 weeks). Live preview shows how the goal will read: "On track when ≥ 40". More than 15 active metrics in a team shows the hint "Most teams track 5–15 numbers."
+**M-01 Create or edit a metric** (leads(team) or Org Admin). Fields: name (2–120), description (optional, up to 500), owner seat (the team's head seat or one of its child seats), unit, frequency (weekly, monthly, or quarterly; default weekly), decimals (0–2), operator, goal (and goal max for `between`), quarter roll-up (sum, average, latest), auto-problem threshold (off, 1–4 weeks). Live preview shows how the goal will read: "On track when ≥ 40". More than 15 active metrics in a team shows the hint "Most teams track 5–15 numbers."
+
+**M-01a Frequency.** Values always live on weeks; frequency only decides which weeks are due. Weekly: every week. Monthly: the week that holds the last day of a calendar month. Quarterly: week 13 of the quarter. Weeks that are not due cannot be entered and are never missing; My Numbers and Home ask only for metrics due this week. Roll-up and auto-problem count saved values, so they work unchanged ("2 off values in a row").
 
 **M-02 Grid.** Rows grouped by owner seat (holder name shown, or "Vacant"), drag to reorder. Columns: metric, goal, W1–W13 of the selected quarter, then the roll-up value. The current week's header is brass; a double bar line closes the quarter. A "Last 13 weeks" toggle shows the trailing 13 weeks across a quarter boundary, with the double bar between quarters. Cells: verdigris text when on, oxblood when off, dashed outline when missing; a dot marks a note.
 

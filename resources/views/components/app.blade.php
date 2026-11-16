@@ -5,7 +5,7 @@
     $access = app(\App\Services\Access::class);
     $nav = [
         ['Direction', [['Fundamentals', 'org.fundamentals.show', 'compass'], ['Alignment', 'org.alignment.index', 'check-check']]],
-        ['Measurements', [['Dashboard', 'org.metrics.index', 'gauge'], ['My Numbers', 'org.numbers.index', 'hash']]],
+        ['Measurements', [['Dashboard', 'org.metrics.index', 'gauge'], ['My Numbers', 'org.numbers.index', 'hash'], ['Trends', 'org.trends.index', 'chart-line']]],
         ['Team', [['Formation', 'org.formation.index', 'network'], ['Evaluator', 'org.evaluator.index', 'user-check'], ['Teams', 'org.teams.index', 'users']]],
         ['Resolution', [['Problems', 'org.problems.index', 'circle-alert'], ['Solve', 'org.solve.index', 'puzzle']]],
         ['Procedures', [['Procedures', 'org.procedures.index', 'file-text'], ['Sync', 'org.sync.index', 'repeat']]],
@@ -18,7 +18,7 @@
     $current = request()->route()?->getName() ?? '';
     $isActive = fn ($route) => $current === $route || (substr_count($route, '.') >= 2 && str_starts_with($current, \Illuminate\Support\Str::beforeLast($route, '.').'.'));
     // Daily places, in the phone bar's order (DESIGN.md navigation).
-    $daily = [['Home', 'org.home', 'house'], ['Tasks', 'org.tasks.index', 'list-checks'], ['Calendar', 'org.calendar.index', 'calendar']];
+    $daily = [['Home', 'org.home', 'house'], ['Tasks', 'org.tasks.index', 'list-checks'], ['Calendar', 'org.calendar.index', 'calendar'], ['Search', 'org.search', 'search']];
     $measure = ['reading' => 'max-w-[720px]', 'standard' => 'max-w-[1040px]', 'wide' => ''][$wide ? 'wide' : $width];
     $rail = request()->cookie('nav_rail') === '1';
     $opened = array_intersect(explode(',', (string) request()->cookie('nav_open')), array_column($nav, 0));
@@ -49,7 +49,10 @@
             <a href="{{ route('org.home') }}" class="wordmark text-[20px]">Harmonic</a>
             <span class="ml-2 truncate text-caption text-ink-secondary">{{ $org->name }}</span>
         </div>
-        @include('partials.account-menu', ['up' => false])
+        <div class="flex items-center gap-1">
+            <a href="{{ route('org.search') }}" class="icon-btn" aria-label="Search"><x-icon name="search" /></a>
+            @include('partials.account-menu', ['up' => false])
+        </div>
     </header>
 
     <main id="main" class="md:ml-60">

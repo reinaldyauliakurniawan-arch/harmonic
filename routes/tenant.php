@@ -17,6 +17,8 @@ Route::post('/people/{membership}/reactivate', [Org\PeopleController::class, 're
 Route::post('/people/{membership}/reset-link', [Org\PeopleController::class, 'resetLink'])->name('people.reset-link');
 
 Route::get('/activity', [Org\ActivityController::class, 'index'])->name('activity.index');
+Route::get('/search', [Org\SearchController::class, 'index'])->name('search');
+Route::get('/trends', [Org\TrendsController::class, 'index'])->name('trends.index');
 
 Route::get('/handover', [Org\HandoverController::class, 'show'])->name('handover.show');
 Route::post('/handover', [Org\HandoverController::class, 'store'])->name('handover.store');

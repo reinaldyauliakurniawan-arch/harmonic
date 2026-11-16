@@ -82,6 +82,14 @@ class Meetings
     {
         $m->segment = max(0, min(6, $segment));
         $m->segment_started_at = now();
+        $this->tempo($m, null);
+    }
+
+    /** Off tempo: any participant flags drift; passing null clears it. Saving bumps updated_at, so every open page reloads on its next poll. */
+    public function tempo(Meeting $m, ?int $memberId): void
+    {
+        $m->off_tempo_by = $memberId;
+        $m->off_tempo_at = $memberId ? now() : null;
         $m->save();
     }
 

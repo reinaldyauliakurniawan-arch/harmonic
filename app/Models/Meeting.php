@@ -14,7 +14,7 @@ class Meeting extends Model
 
     protected function casts(): array
     {
-        return ['scheduled_for' => 'datetime', 'started_at' => 'datetime', 'ended_at' => 'datetime', 'segment_started_at' => 'datetime'];
+        return ['scheduled_for' => 'datetime', 'started_at' => 'datetime', 'ended_at' => 'datetime', 'segment_started_at' => 'datetime', 'off_tempo_at' => 'datetime'];
     }
 
     public function headlines(): HasMany

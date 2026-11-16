@@ -182,6 +182,19 @@ class MeetingController extends Controller
         return back()->with('status', 'Added to the Problem Queue');
     }
 
+    /** Any participant flags Off tempo; the facilitator or the person who flagged it clears it. */
+    public function tempo(Request $request, Meeting $meeting, Meetings $svc, Access $access)
+    {
+        $this->authorize('participate', $meeting);
+        $flag = $request->validate(['flag' => 'required|boolean'])['flag'];
+        if (! $flag) {
+            abort_unless(auth()->user()->can('facilitate', $meeting) || $access->owner($meeting->off_tempo_by), 403);
+        }
+        $svc->tempo($meeting, $flag ? $access->id() : null);
+
+        return back();
+    }
+
     public function notes(Request $request, Meeting $meeting)
     {
         $this->authorize('editNotes', $meeting);

@@ -23,6 +23,9 @@
                 <h2 class="heading">{{ $segments[$seg] }}</h2>
                 <p class="heading tabular-nums" :class="overClass" x-text="clock" aria-hidden="true"></p>
                 <p class="sr-only" aria-live="polite">Now: {{ $segments[$seg] }}</p>
+                @if ($participant && ! $meeting->off_tempo_by)
+                    <form method="POST" action="{{ route('org.meetings.tempo', $meeting) }}">@csrf<input type="hidden" name="flag" value="1"><button class="btn btn-sm btn-ghost">Off tempo</button></form>
+                @endif
                 @if ($facilitator)
                     <div class="flex gap-2">
                         @if ($seg > 0)<form method="POST" action="{{ route('org.meetings.segment', $meeting) }}">@csrf<input type="hidden" name="segment" value="{{ $seg - 1 }}"><button class="btn">Back</button></form>@endif
@@ -31,6 +34,15 @@
                     </div>
                 @endif
             </div>
+
+            @if ($meeting->off_tempo_by)
+                <div class="banner banner-off mb-6 flex flex-wrap items-center justify-between gap-3" role="alert">
+                    <p><span class="font-medium">Off tempo.</span> {{ $members[$meeting->off_tempo_by]->name ?? 'Someone' }} says the talk has drifted from {{ $segments[$seg] }}. Park it, or drop it to problems and move on.</p>
+                    @if ($facilitator || $meeting->off_tempo_by === $me)
+                        <form method="POST" action="{{ route('org.meetings.tempo', $meeting) }}">@csrf<input type="hidden" name="flag" value="0"><button class="btn btn-sm">Back on tempo</button></form>
+                    @endif
+                </div>
+            @endif
 
             @includeIf('meetings.segment-'.$seg)
 

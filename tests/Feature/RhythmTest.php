@@ -329,3 +329,24 @@ test('the calendar panel shows the agenda of weekly meetings and quarterly and a
     $g = mkEvent($t['rep'], 'org', ['type' => 'guide_shoutout']);
     actAs($t['rep'])->get(ou('calendar.index', ['event' => $g->id]))->assertOk()->assertSee('Guide, about 10 minutes');
 });
+
+test('any participant flags off tempo; only the facilitator or the flagger clears it; a new segment clears it', function () {
+    $t = orgTree();
+    actAs($t['lead'])->put(ou('teams.cadence', [$t['sales']]), ['meeting_weekday' => 3, 'meeting_time' => '10:00', 'meeting_minutes' => 90]);
+    $event = Event::where('type', 'weekly_meeting')->orderBy('starts_at')->firstOrFail();
+    actAs($t['lead'])->post(ou('meetings.start', [$event]));
+    $meeting = Meeting::firstOrFail();
+
+    actAs($t['ops'])->post(ou('meetings.tempo', [$meeting]), ['flag' => 1])->assertForbidden();
+    actAs($t['rep'])->get(ou('meetings.run', [$event]))->assertSee('Off tempo')->assertDontSee('Back on tempo');
+    actAs($t['rep'])->post(ou('meetings.tempo', [$meeting]), ['flag' => 1])->assertRedirect();
+    expect($meeting->fresh()->off_tempo_by)->toBe($t['rep']->id);
+    actAs($t['lead'])->get(ou('meetings.run', [$event]))->assertSee('Rio Rep says the talk has drifted from Check-in')->assertSee('Back on tempo');
+
+    actAs($t['lead'])->post(ou('meetings.tempo', [$meeting]), ['flag' => 0]);
+    expect($meeting->fresh()->off_tempo_by)->toBeNull();
+    actAs($t['lead'])->post(ou('meetings.tempo', [$meeting]), ['flag' => 1]);
+    actAs($t['rep'])->post(ou('meetings.tempo', [$meeting]), ['flag' => 0])->assertForbidden();
+    actAs($t['lead'])->post(ou('meetings.segment', [$meeting]), ['segment' => 1]);
+    expect($meeting->fresh()->off_tempo_by)->toBeNull();
+});

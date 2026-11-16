@@ -107,6 +107,7 @@ Route::post('/meetings/{meeting}/segment', [Org\MeetingController::class, 'segme
 Route::post('/meetings/{meeting}/attendance', [Org\MeetingController::class, 'attendance'])->name('meetings.attendance');
 Route::post('/meetings/{meeting}/rate', [Org\MeetingController::class, 'rate'])->name('meetings.rate');
 Route::post('/meetings/{meeting}/headlines', [Org\MeetingController::class, 'headline'])->name('meetings.headline');
+Route::post('/meetings/{meeting}/tempo', [Org\MeetingController::class, 'tempo'])->name('meetings.tempo');
 Route::post('/meetings/{meeting}/drop', [Org\MeetingController::class, 'drop'])->name('meetings.drop');
 Route::match(['put', 'patch'], '/meetings/{meeting}/notes', [Org\MeetingController::class, 'notes'])->name('meetings.notes');
 Route::post('/meetings/{meeting}/end', [Org\MeetingController::class, 'end'])->name('meetings.end');

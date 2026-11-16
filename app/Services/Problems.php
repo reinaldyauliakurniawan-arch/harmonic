@@ -11,7 +11,7 @@ use Illuminate\Validation\ValidationException;
 /** Problem Queue and I-S.O.L.V.E rules (PRD section 14). */
 class Problems
 {
-    public const SOURCES = ['metric' => 'Metric', 'mission' => 'Mission', 'alignment' => 'Alignment comment', 'headline' => 'Headline',
+    public const SOURCES = ['metric' => 'Metric', 'mission' => 'Mission', 'alignment' => 'Alignment comment', 'headline' => 'Headline', 'task' => 'Task',
         'problem' => 'Earlier problem', 'diagnostic' => 'Company Diagnostic', 'audit' => 'Procedure audit'];
 
     public function __construct(private Access $access, private Tenant $tenant) {}
@@ -44,15 +44,14 @@ class Problems
         DB::transaction(function () use ($p, $rank) {
             $p->rank = null;
             $p->save();
+            $order = Problem::where('team_seat_id', $p->team_seat_id)->where('horizon', $p->horizon)
+                ->whereIn('status', ['open', 'solving'])->whereNotNull('rank')->where('id', '!=', $p->id)
+                ->orderBy('rank')->pluck('id')->all();
             if ($rank) {
-                $others = Problem::where('team_seat_id', $p->team_seat_id)->where('horizon', $p->horizon)
-                    ->whereIn('status', ['open', 'solving'])->whereNotNull('rank')->where('id', '!=', $p->id)
-                    ->orderBy('rank')->get()->values();
-                $order = $others->pluck('id')->all();
                 array_splice($order, $rank - 1, 0, [$p->id]);
-                foreach ($order as $i => $id) {
-                    Problem::whereKey($id)->update(['rank' => $i < 3 ? $i + 1 : null]);
-                }
+            }
+            foreach ($order as $i => $id) {
+                Problem::whereKey($id)->update(['rank' => $i < 3 ? $i + 1 : null]);
             }
         });
         $p->refresh();

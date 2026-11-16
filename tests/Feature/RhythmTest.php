@@ -278,3 +278,54 @@ test('meeting notes autosave for participants and are editable by the leader aft
     actAs($t['lead'])->put(ou('meetings.notes', [$meeting]), ['notes' => 'Decided to hire two'])->assertRedirect();
     expect($meeting->fresh()->notes)->toBe('Decided to hire two');
 });
+
+test('in the meeting: unfinished tasks drop to problems, top three are picked in order, wrap-up labels new and carried tasks', function () {
+    $t = orgTree();
+    actAs($t['lead'])->put(ou('teams.cadence', [$t['sales']]), ['meeting_weekday' => 3, 'meeting_time' => '10:00', 'meeting_minutes' => 90]);
+    $event = Event::where('type', 'weekly_meeting')->orderBy('starts_at')->firstOrFail();
+    actAs($t['lead'])->post(ou('meetings.start', [$event]));
+    $meeting = Meeting::firstOrFail();
+
+    $late = mkTask(['r' => $t['rep']->id, 'title' => 'Call the bank', 'due_date' => now()->subDays(2)->toDateString()]);
+    $done = mkTask(['r' => $t['rep']->id, 'title' => 'Sent quote', 'due_date' => now()->subDay()->toDateString(), 'status' => 'done']);
+    $other = mkTask(['r' => $t['ops']->id, 'title' => 'Ops thing', 'due_date' => now()->subDay()->toDateString()]);
+    actAs($t['lead'])->post(ou('meetings.segment', [$meeting]), ['segment' => 4]);
+    actAs($t['rep'])->get(ou('meetings.run', [$event]))->assertOk()->assertSee('Drop to problems');
+    actAs($t['rep'])->post(ou('meetings.drop', [$meeting]), ['type' => 'task', 'id' => $late->id])->assertSessionHas('status');
+    expect(Problem::where('source_type', 'task')->where('source_id', $late->id)->value('title'))->toBe('Call the bank is not done');
+    actAs($t['rep'])->post(ou('meetings.drop', [$meeting]), ['type' => 'task', 'id' => $done->id])->assertNotFound();
+    actAs($t['rep'])->post(ou('meetings.drop', [$meeting]), ['type' => 'task', 'id' => $other->id])->assertNotFound();
+    actAs($t['ops'])->post(ou('meetings.drop', [$meeting]), ['type' => 'task', 'id' => $late->id])->assertForbidden();
+    actAs($t['rep'])->get(ou('problems.show', [Problem::where('source_type', 'task')->firstOrFail()]))->assertOk()->assertSee('Task: Call the bank');
+
+    $ps = collect(range(1, 3))->map(fn () => mkProblem($t['lead'], $t['sales']->id));
+    actAs($t['lead'])->post(ou('meetings.segment', [$meeting]), ['segment' => 5]);
+    actAs($t['rep'])->get(ou('meetings.run', [$event]))->assertSee('Pick #1');
+    foreach ([$ps[2], $ps[0], $ps[1]] as $i => $p) {
+        actAs($t['rep'])->post(ou('problems.maintain', [$p]), ['action' => 'rank', 'rank' => $i + 1]);
+    }
+    expect($ps->map(fn ($p) => $p->fresh()->rank)->all())->toBe([2, 3, 1]);
+    actAs($t['rep'])->post(ou('problems.maintain', [$ps[2]]), ['action' => 'rank']);
+    expect($ps->map(fn ($p) => $p->fresh()->rank)->all())->toBe([1, 2, null]);
+
+    actAs($t['rep'])->post(ou('tasks.store'), ['source_type' => 'meeting', 'source_id' => $meeting->id, 'team_seat_id' => $t['sales']->id, 'title' => 'Fresh one', 'output' => 'Out', 'responsible_id' => $t['rep']->id, 'due_date' => now()->addWeek()->toDateString()]);
+    actAs($t['lead'])->post(ou('meetings.segment', [$meeting]), ['segment' => 6]);
+    actAs($t['rep'])->get(ou('meetings.run', [$event]))->assertOk()
+        ->assertSeeInOrder(['New', 'Fresh one', 'Carried over', 'Call the bank'])->assertDontSee('Sent quote')->assertDontSee('Ops thing');
+});
+
+test('the calendar panel shows the agenda of weekly meetings and quarterly and annual sessions', function () {
+    $t = orgTree();
+    actAs($t['lead'])->put(ou('teams.cadence', [$t['sales']]), ['meeting_weekday' => 3, 'meeting_time' => '10:00', 'meeting_minutes' => 60]);
+    $weekly = Event::where('type', 'weekly_meeting')->orderBy('starts_at')->firstOrFail();
+    $minutes = Meetings::minutes(60);
+    actAs($t['rep'])->get(ou('calendar.index', ['event' => $weekly->id]))->assertOk()
+        ->assertSee('Agenda, about 60 minutes')->assertSeeInOrder(Meetings::SEGMENTS)->assertSee($minutes[5].' min');
+
+    foreach (['quarterly_session' => 'one day', 'annual_session' => 'two days'] as $type => $length) {
+        $e = mkEvent($t['lead'], 'team', ['type' => $type, 'team_seat_id' => $t['sales']->id]);
+        actAs($t['rep'])->get(ou('calendar.index', ['event' => $e->id]))->assertOk()->assertSee('Agenda, '.$length)->assertSee('I-S.O.L.V.E');
+    }
+    $g = mkEvent($t['rep'], 'org', ['type' => 'guide_shoutout']);
+    actAs($t['rep'])->get(ou('calendar.index', ['event' => $g->id]))->assertOk()->assertSee('Guide, about 10 minutes');
+});

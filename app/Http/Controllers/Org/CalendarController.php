@@ -9,6 +9,7 @@ use App\Models\Mission;
 use App\Models\Task;
 use App\Services\Access;
 use App\Services\Calendar;
+use App\Services\Meetings;
 use App\Services\Recurrence;
 use App\Services\Tasks;
 use App\Services\Tenant;
@@ -84,11 +85,28 @@ class CalendarController extends Controller
         return view('calendar.index', [
             'cal' => $cal, 'view' => $view, 'date' => $date, 'from' => $from, 'to' => $to, 'events' => $events,
             'markers' => $markers->groupBy('date'), 'q' => $q, 'filter' => $filter, 'teams' => $f->teamOptions(),
-            'panel' => $panel, 'guide' => $panel ? config('guides.'.$panel->type) : null,
+            'panel' => $panel, 'guide' => $panel ? $this->guideFor($panel, $access) : null,
             'panelTasks' => $panel ? Task::where('source_type', 'event')->where('source_id', $panel->id)->get() : collect(),
             'members' => Tasks::memberOptions(), 'creatable' => $this->creatableTypes($access),
             'partners' => $this->partnerOptions($access),
         ]);
+    }
+
+    /** The panel's guide or agenda; the Weekly Meeting's comes from the same segments and minutes the runner uses. */
+    private function guideFor(Event $event, Access $access): ?array
+    {
+        $guide = config('guides.'.$event->type);
+        if (! $guide) {
+            return null;
+        }
+        if ($event->type === 'weekly_meeting') {
+            $minutes = Meetings::minutes((int) ($access->formation()->seat($event->team_seat_id)?->meeting_minutes ?: 90));
+            $guide['steps'] = array_map(fn ($i) => [Meetings::SEGMENTS[$i], $guide['steps'][$i], $minutes[$i]], array_keys(Meetings::SEGMENTS));
+        }
+        $guide['agenda'] = in_array($event->type, ['weekly_meeting', 'quarterly_session', 'annual_session'], true);
+        $guide['minutes'] ??= array_sum(array_map(fn ($s) => $s[2] ?? 0, $guide['steps']));
+
+        return $guide;
     }
 
     private function creatableTypes(Access $access): array

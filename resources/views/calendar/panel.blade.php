@@ -20,10 +20,10 @@
 
     @if ($guide)
         <section class="mt-6">
-            <h3 class="subheading">Guide, about {{ $guide['minutes'] }} minutes</h3>
+            <h3 class="subheading">{{ $guide['agenda'] ? 'Agenda' : 'Guide' }}, {{ $guide['length'] ?? 'about '.$guide['minutes'].' minutes' }}</h3>
             <ol class="mt-2 space-y-3">
-                @foreach ($guide['steps'] as $i => [$title, $text])
-                    <li class="grid grid-cols-[24px_1fr] gap-2"><span class="text-small font-medium text-ink-secondary">{{ $i + 1 }}.</span><div><p class="font-medium">{{ $title }}</p><p class="text-small text-ink-secondary">{{ $text }}</p></div></li>
+                @foreach ($guide['steps'] as $i => $step)
+                    <li class="grid grid-cols-[24px_1fr_auto] gap-2"><span class="text-small font-medium text-ink-secondary">{{ $i + 1 }}.</span><div><p class="font-medium">{{ $step[0] }}</p><p class="text-small text-ink-secondary">{{ $step[1] }}</p></div><span class="text-small tabular-nums text-ink-secondary">@isset($step[2]){{ $step[2] }} min @endisset</span></li>
                 @endforeach
             </ol>
         </section>

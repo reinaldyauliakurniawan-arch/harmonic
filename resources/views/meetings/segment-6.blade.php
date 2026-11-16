@@ -1,9 +1,13 @@
 <section class="mb-8">
-    <h3 class="subheading mb-2">Tasks created today</h3>
-    @forelse ($created as $t)
-        <div class="flex min-h-10 items-center justify-between border-b border-line text-small"><a class="link" href="{{ route('org.tasks.show', $t) }}">{{ $t->title }}</a><span class="text-ink-secondary">{{ $t->responsible->name }}, due {{ $t->due_date->format('j M') }}</span></div>
+    <h3 class="subheading mb-2">Tasks for the coming week</h3>
+    @forelse ($created->concat($carried) as $t)
+        @php $new = $created->contains('id', $t->id); @endphp
+        <div class="flex min-h-10 flex-wrap items-center justify-between gap-x-3 border-b border-line text-small">
+            <span class="flex min-w-0 items-center gap-2"><span class="badge">{{ $new ? 'New' : 'Carried over' }}</span><a class="link truncate" href="{{ route('org.tasks.show', $t) }}">{{ $t->title }}</a></span>
+            <span class="text-ink-secondary">{{ $t->responsible->name }}, due {{ $t->due_date->format('j M') }}</span>
+        </div>
     @empty
-        <p class="text-ink-secondary">No tasks created in this meeting.</p>
+        <p class="text-ink-secondary">No new or unfinished tasks.</p>
     @endforelse
 </section>
 <section class="mb-8 max-w-xl">

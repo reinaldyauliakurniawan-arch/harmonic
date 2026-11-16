@@ -105,6 +105,8 @@ class MeetingController extends Controller
         }
         if ($seg === 6) {
             $data['created'] = $svc->tasksCreated($meeting);
+            $data['carried'] = Task::with('responsible.user')->whereIn('responsible_id', $memberIds)->whereIn('status', ['todo', 'doing'])
+                ->where('due_date', '<=', $cal->today()->toDateString())->whereNotIn('id', $data['created']->pluck('id'))->orderBy('due_date')->get();
         }
 
         return view('meetings.run', $data);
@@ -163,15 +165,17 @@ class MeetingController extends Controller
         return back();
     }
 
-    /** "Drop to problems" from metrics, Missions, and headlines. */
-    public function drop(Request $request, Meeting $meeting, Problems $problems)
+    /** "Drop to problems" from metrics, Missions, headlines, and unfinished tasks. */
+    public function drop(Request $request, Meeting $meeting, Problems $problems, Access $access)
     {
         $this->authorize('participate', $meeting);
-        $d = $request->validate(['type' => 'required|in:metric,mission,headline', 'id' => 'required|integer']);
+        $d = $request->validate(['type' => 'required|in:metric,mission,headline,task', 'id' => 'required|integer']);
         $title = match ($d['type']) {
             'metric' => Metric::where('team_seat_id', $meeting->team_seat_id)->findOrFail($d['id'])->name.' is off track',
             'mission' => Mission::findOrFail($d['id'])->title.' is off track',
             'headline' => MeetingHeadline::where('meeting_id', $meeting->id)->findOrFail($d['id'])->text,
+            'task' => Task::whereIn('responsible_id', $access->formation()->teamMemberIds($meeting->team_seat_id))
+                ->whereIn('status', ['todo', 'doing'])->findOrFail($d['id'])->title.' is not done',
         };
         $problems->raise(['team_seat_id' => $meeting->team_seat_id, 'title' => mb_substr($title, 0, 160), 'horizon' => 'short'], $d['type'], (int) $d['id']);
 

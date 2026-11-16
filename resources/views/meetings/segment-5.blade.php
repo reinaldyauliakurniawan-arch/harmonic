@@ -7,12 +7,23 @@
     <h3 class="heading mb-2">{{ $p->title }}</h3>
     @include('problems.solve', ['meetingId' => $meeting->id])
 @else
-    <h3 class="subheading mb-2">Short-term queue</h3>
+    @php $picked = $queue->whereNotNull('rank')->count(); @endphp
+    <h3 class="subheading">Short-term queue</h3>
+    @if ($queue->isNotEmpty())
+        <p class="mb-2 text-small text-ink-secondary">{{ $picked < 3 ? 'Pick the three that matter most, in order, then solve from the top.' : 'Top three picked. Solve from the top.' }}</p>
+    @endif
     @forelse ($queue as $p)
         <div class="flex flex-wrap items-center gap-3 border-b border-line py-3">
             <span class="w-6 text-center font-semibold {{ $p->rank ? 'text-brass' : 'text-ink-muted' }}">{{ $p->rank ?? '–' }}</span>
             <span class="flex-1 font-medium">{{ $p->title }}</span>
             <span class="text-small text-ink-secondary">{{ $p->owner?->name ?? 'No owner' }}</span>
+            @can('maintain', $p)
+                @if ($p->rank || $picked < 3)
+                    <form method="POST" action="{{ route('org.problems.maintain', $p) }}">@csrf<input type="hidden" name="action" value="rank">
+                        @if ($p->rank)<button class="btn btn-sm btn-ghost">Unpick</button>@else<input type="hidden" name="rank" value="{{ $picked + 1 }}"><button class="btn btn-sm">Pick #{{ $picked + 1 }}</button>@endif
+                    </form>
+                @endif
+            @endcan
             <a class="btn btn-sm" href="{{ route('org.meetings.run', ['event' => $event, 'problem' => $p->id]) }}">Solve</a>
         </div>
     @empty

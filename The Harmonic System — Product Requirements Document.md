@@ -675,7 +675,7 @@ Missions are 90-day priorities at company, team, and personal level, each with a
 
 **Missions**
 
-**MI-01 Create.** Company level by leadership; team level by leads(team); personal level by the owner or anyone above their seat. Fields: title (5–160), definition of done (10–500, "How will everyone know it's done?"), owner (for team Missions, a member of that team), quarter (current or next), parent Mission (optional: team → company, personal → team or company), milestones (0–10, each with title and due date inside the quarter).
+**MI-01 Create.** Company level by leadership; team level by leads(team); personal level by the owner or anyone above their seat. Fields: title (5–160), definition of done (10–500, "How will everyone know it's done?"), owner (for team Missions, a member of that team), quarter (current or up to three ahead), Annual Priority goal (optional, one of the published goals, stored as text), parent Mission (optional: team → company, personal → team or company), milestones (0–10, each with title and due date inside the quarter).
 
 - More than 7 active Missions for one owner, team, or the company in a quarter shows "Fewer is better: most teams carry 3–7." Saving is still allowed.
 
@@ -684,6 +684,8 @@ Missions are 90-day priorities at company, team, and personal level, each with a
 **MI-03 Close a quarter.** After a quarter ends, its open Missions show "Needs closing" on leaders' Home (never closed automatically). Closing asks Done or Not done for each; "Carry into next quarter" closes it as Not done and creates a copy in the next quarter with `carried_from_id`.
 
 **MI-04 Views.** Filter by quarter, level, team, owner. A cascade view shows company Missions with their linked team and personal Missions indented beneath. Each Mission shows milestone progress ("3 of 5").
+
+**MI-05 Plan.** A plan view shows the current quarter and the next three side by side, filtered by level and team. Above it, each Annual Priority goal shows how many Missions serve it, and goals with none show "No Mission yet". The owner or creator of an open Mission can move it to another of those quarters unless a dated milestone would fall outside it. Missions in a future quarter show as Planned: no weekly status, never "Not updated this week".
 
 **Meeting Cadence**
 

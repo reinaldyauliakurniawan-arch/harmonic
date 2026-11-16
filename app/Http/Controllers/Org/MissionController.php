@@ -9,11 +9,13 @@ use App\Models\MissionMilestone;
 use App\Models\Task;
 use App\Services\Access;
 use App\Services\Calendar;
+use App\Services\Fundamentals;
 use App\Services\Tasks;
 use App\Services\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /** Quarterly Breakthrough Missions (PRD MI-01 to MI-04). */
@@ -91,14 +93,65 @@ class MissionController extends Controller
 
         return view('missions.form', ['mission' => null, 'cal' => $cal, 'teams' => $access->formation()->teamOptions(), 'members' => Tasks::memberOptions(),
             'parents' => Mission::whereIn('level', ['company', 'team'])->whereIn('status', ['on_track', 'off_track'])->where('quarter_start', '>=', $cal->currentQuarterStart()->toDateString())->get(),
-            'preset' => $request->only(['level', 'team_seat_id', 'owner_id'])]);
+            'quarters' => $this->quarterOptions($cal), 'goals' => $this->goals(),
+            'preset' => $request->only(['level', 'team_seat_id', 'owner_id', 'quarter_start', 'annual_goal'])]);
     }
 
+    /** The current quarter and three ahead, so the planning board can hold the rest of the year. */
     private function quarterOptions(Calendar $cal): array
     {
         $now = $cal->quarterIndex($cal->today());
+        $out = [];
+        foreach (range(0, 3) as $i) {
+            $out[$cal->quarterStart($now + $i)->toDateString()] = $cal->quarterLabel($cal->quarterStart($now + $i)).[' (current)', ' (next)', '', ''][$i];
+        }
 
-        return [$cal->quarterStart($now)->toDateString() => $cal->quarterLabel($cal->quarterStart($now)).' (current)', $cal->quarterStart($now + 1)->toDateString() => $cal->quarterLabel($cal->quarterStart($now + 1)).' (next)'];
+        return $out;
+    }
+
+    /** Goals of the latest published Annual Priority. */
+    private function goals(): array
+    {
+        return app(Fundamentals::class)->latest()?->content['annual']['goals'] ?? [];
+    }
+
+    /** Planning board: the current quarter and three ahead, side by side, with Annual Priority goals and the Missions serving them. */
+    public function plan(Request $request, Access $access, Tenant $tenant)
+    {
+        $this->authorize('view', $tenant->organization);
+        $cal = Calendar::for($tenant->organization);
+        $q = $request->validate(['level' => 'nullable|in:company,team,personal', 'team' => 'nullable|integer']);
+        $quarters = $this->quarterOptions($cal);
+        $missions = Mission::with('owner.user')->whereIn('quarter_start', array_keys($quarters))->whereIn('status', ['on_track', 'off_track', 'done', 'not_done'])
+            ->when($q['level'] ?? null, fn ($w, $l) => $w->where('level', $l))
+            ->when($q['team'] ?? null, fn ($w, $t) => $w->where('team_seat_id', $t))
+            ->orderByRaw("field(level, 'company', 'team', 'personal')")->orderBy('id')->get();
+        $goals = $this->goals();
+
+        return view('missions.plan', [
+            'cal' => $cal, 'q' => $q, 'quarters' => $quarters, 'goals' => $goals, 'teams' => $access->formation()->teamOptions(),
+            'columns' => collect($quarters)->map(fn ($label, $start) => $missions->filter(fn ($m) => $m->quarter_start->toDateString() === $start)->values()),
+            'byGoal' => $missions->whereNotNull('annual_goal')->groupBy('annual_goal'),
+            'unlinked' => $missions->whereNull('annual_goal')->count(),
+        ]);
+    }
+
+    /** Moves an open Mission to another quarter on the board; dated milestones must still fit the new quarter. */
+    public function moveQuarter(Request $request, Mission $mission, Tenant $tenant)
+    {
+        $this->authorize('update', $mission);
+        abort_unless($mission->isOpen(), 422);
+        $cal = Calendar::for($tenant->organization);
+        $to = $request->validate(['quarter_start' => 'required|in:'.implode(',', array_keys($this->quarterOptions($cal)))])['quarter_start'];
+        $end = $cal->quarterEndFor(Carbon::parse($to))->toDateString();
+        $outside = $mission->milestones()->whereNotNull('due_date')->where(fn ($w) => $w->where('due_date', '<', $to)->orWhere('due_date', '>', $end))->count();
+        if ($outside) {
+            throw ValidationException::withMessages(['quarter_start' => $outside.' '.($outside === 1 ? 'milestone is' : 'milestones are').' due outside that quarter. Change their dates first.']);
+        }
+        $mission->quarter_start = $to;
+        $mission->save();
+
+        return back()->with('status', 'Moved to '.$cal->quarterLabel(Carbon::parse($to)));
     }
 
     public function store(Request $request, Access $access, Tenant $tenant)
@@ -108,7 +161,8 @@ class MissionController extends Controller
             'level' => 'required|in:company,team,personal', 'team_seat_id' => 'nullable|required_if:level,team|integer',
             'owner_id' => 'required|integer', 'title' => 'required|string|min:5|max:160', 'done_definition' => 'required|string|min:10|max:500',
             'quarter_start' => 'required|in:'.implode(',', array_keys($this->quarterOptions($cal))), 'parent_id' => 'nullable|integer',
-        ]);
+            'annual_goal' => ['nullable', 'string', Rule::in($this->goals())],
+        ], ['annual_goal.in' => 'Pick a goal from the current Annual Priority.']);
         $team = $d['level'] === 'team' ? (int) $d['team_seat_id'] : null;
         $this->authorize('create', [Mission::class, $d['level'], $team, (int) $d['owner_id']]);
         $f = $access->formation();
@@ -125,6 +179,7 @@ class MissionController extends Controller
             }
         }
         $m = new Mission(['level' => $d['level'], 'team_seat_id' => $team, 'parent_id' => $parent?->id, 'title' => $d['title'], 'done_definition' => $d['done_definition'], 'quarter_start' => $d['quarter_start']]);
+        $m->annual_goal = $d['annual_goal'] ?? null;
         $m->owner_id = (int) $d['owner_id'];
         $m->created_by = $access->id();
         $m->status = 'on_track';
@@ -147,14 +202,19 @@ class MissionController extends Controller
             'mission' => $mission, 'cal' => $cal, 'tasks' => $tasks, 'end' => $end, 'ended' => $end->lt($cal->today()),
             'teams' => $access->formation()->teamOptions(), 'members' => Tasks::memberOptions(),
             'carried' => $mission->carried_from_id ? Mission::withTrashed()->find($mission->carried_from_id) : null,
+            'goals' => $this->goals(), 'quarters' => $this->quarterOptions($cal),
         ]);
     }
 
     public function update(Request $request, Mission $mission)
     {
         $this->authorize('update', $mission);
-        $d = $request->validate(['title' => 'required|string|min:5|max:160', 'done_definition' => 'required|string|min:10|max:500']);
-        $mission->fill($d)->save();
+        // A goal dropped from a newer Annual Priority may stay on the Missions already linked to it.
+        $d = $request->validate(['title' => 'required|string|min:5|max:160', 'done_definition' => 'required|string|min:10|max:500',
+            'annual_goal' => ['nullable', 'string', Rule::in(array_filter([...$this->goals(), $mission->annual_goal]))]], ['annual_goal.in' => 'Pick a goal from the current Annual Priority.']);
+        $mission->fill(['title' => $d['title'], 'done_definition' => $d['done_definition']]);
+        $mission->annual_goal = $d['annual_goal'] ?? null;
+        $mission->save();
 
         return back()->with('status', 'Saved');
     }

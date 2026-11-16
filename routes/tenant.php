@@ -70,6 +70,8 @@ Route::post('/numbers', [Org\NumbersController::class, 'store'])->name('numbers.
 
 Route::get('/missions', [Org\MissionController::class, 'index'])->name('missions.index');
 Route::get('/missions/create', [Org\MissionController::class, 'create'])->name('missions.create');
+Route::get('/missions/plan', [Org\MissionController::class, 'plan'])->name('missions.plan');
+Route::post('/missions/{mission}/quarter', [Org\MissionController::class, 'moveQuarter'])->name('missions.quarter');
 Route::post('/missions', [Org\MissionController::class, 'store'])->name('missions.store');
 Route::get('/missions/{mission}', [Org\MissionController::class, 'show'])->name('missions.show');
 Route::put('/missions/{mission}', [Org\MissionController::class, 'update'])->name('missions.update');

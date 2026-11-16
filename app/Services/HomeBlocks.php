@@ -56,7 +56,7 @@ class HomeBlocks
         $numbers = $myMetrics->reject(fn ($m) => in_array($m->id, $entered, true))->values();
         $tasks = Task::whereIn('status', ['todo', 'doing'])->where(fn ($q) => $q->where('responsible_id', $me)->orWhere('accountable_id', $me))
             ->where('due_date', '<=', $week->addDays(6)->toDateString())->orderBy('due_date')->limit(25)->get();
-        $stale = Mission::where('owner_id', $me)->whereIn('status', ['on_track', 'off_track'])
+        $stale = Mission::where('owner_id', $me)->whereIn('status', ['on_track', 'off_track'])->where('quarter_start', '<=', $today->toDateString())
             ->where(fn ($q) => $q->whereNull('status_updated_at')->orWhere('status_updated_at', '<', now()->subDays(7)))->get();
 
         $meetings = [];

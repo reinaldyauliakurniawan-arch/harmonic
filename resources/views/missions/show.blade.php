@@ -1,14 +1,17 @@
-@php $stale = $mission->isOpen() && (! $mission->status_updated_at || $mission->status_updated_at->lt(now()->subDays(7))); @endphp
+@php
+    $planned = $mission->quarter_start->toDateString() > $cal->today()->toDateString();
+    $stale = ! $planned && $mission->isOpen() && (! $mission->status_updated_at || $mission->status_updated_at->lt(now()->subDays(7)));
+@endphp
 <x-app :title="$mission->title">
     <x-page-header :title="$mission->title" :description="$mission->done_definition" />
     <x-errors />
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
         <div class="box min-w-0 space-y-8">
             <section class="flex flex-wrap items-center gap-3">
-                <x-status :value="$mission->status" />
+                @if ($planned)<span class="badge">Planned for {{ $cal->quarterLabel($mission->quarter_start) }}</span>@else<x-status :value="$mission->status" />@endif
                 @if ($stale)<span class="text-small text-ink-muted">Not updated this week</span>@endif
                 @can('status', $mission)
-                    @if ($mission->isOpen())
+                    @if ($mission->isOpen() && ! $planned)
                         <form method="POST" action="{{ route('org.missions.status', $mission) }}">@csrf<input type="hidden" name="status" value="on_track"><button class="btn btn-sm">On track</button></form>
                         <form method="POST" action="{{ route('org.missions.status', $mission) }}">@csrf<input type="hidden" name="status" value="off_track"><button class="btn btn-sm">Off track</button></form>
                     @endif
@@ -83,8 +86,19 @@
                         @csrf @method('PUT')
                         <x-field name="title" label="Title" :value="$mission->title" maxlength="160" />
                         <x-field name="done_definition" label="Definition of done" type="textarea" rows="3" :value="$mission->done_definition" maxlength="500" />
+                        @php $goalOptions = array_unique(array_filter([...$goals, $mission->annual_goal])); @endphp
+                        @if ($goalOptions)
+                            <x-field name="annual_goal" label="Annual Priority goal" type="select" :options="['' => 'None'] + array_combine($goalOptions, $goalOptions)" :value="$mission->annual_goal ?? ''" />
+                        @endif
                         <button class="btn">Save changes</button>
                     </form>
+                    @if ($mission->isOpen())
+                        <form method="POST" action="{{ route('org.missions.quarter', $mission) }}" class="mt-6 flex max-w-xl flex-wrap items-end gap-3" novalidate>
+                            @csrf
+                            <x-field name="quarter_start" label="Move to quarter" type="select" :options="$quarters" :value="$mission->quarter_start->toDateString()" class="min-w-48 flex-1" />
+                            <button class="btn">Move</button>
+                        </form>
+                    @endif
                 </section>
             @endcan
         </div>
@@ -95,6 +109,7 @@
                 @if ($mission->team_seat_id)<div class="flex justify-between py-2"><dt class="text-ink-secondary">Team</dt><dd>{{ $teams[$mission->team_seat_id] ?? '' }}</dd></div>@endif
                 <div class="flex justify-between py-2"><dt class="text-ink-secondary">Quarter</dt><dd>{{ $cal->quarterLabel($mission->quarter_start) }}</dd></div>
                 <div class="flex justify-between py-2"><dt class="text-ink-secondary">Quarter ends</dt><dd>{{ \App\Services\Calendar::formatDate($end) }}</dd></div>
+                @if ($mission->annual_goal)<div class="py-2"><dt class="text-ink-secondary">Annual Priority goal</dt><dd>{{ $mission->annual_goal }}</dd></div>@endif
                 @if ($mission->parent)<div class="py-2"><dt class="text-ink-secondary">Supports</dt><dd><a class="link" href="{{ route('org.missions.show', $mission->parent) }}">{{ $mission->parent->title }}</a></dd></div>@endif
                 @if ($carried)<div class="py-2"><dt class="text-ink-secondary">Carried from</dt><dd><a class="link" href="{{ route('org.missions.show', $carried) }}">{{ $cal->quarterLabel($carried->quarter_start) }}</a></dd></div>@endif
             </dl>

@@ -21,6 +21,7 @@
             @foreach (['list' => 'List', 'cascade' => 'Cascade', 'timeline' => 'Timeline'] as $k => $l)
                 <a href="{{ route('org.missions.index', ['view' => $k, 'qi' => $qi] + $base) }}" class="tab" @if ($view === $k) aria-current="page" @endif>{{ $l }}</a>
             @endforeach
+            <a href="{{ route('org.missions.plan', array_filter(['level' => $q['level'] ?? null, 'team' => $q['team'] ?? null])) }}" class="tab">Plan</a>
         </div>
         @if ($tally->isNotEmpty())
             <p class="text-small text-ink-secondary">{{ $missions->count() }} {{ \Illuminate\Support\Str::plural('Mission', $missions->count()) }}: {{ $tally->map(fn ($x) => $x[0].' '.$x[1])->join(', ') }}</p>

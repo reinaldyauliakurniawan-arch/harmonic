@@ -1,6 +1,6 @@
 @php
     $done = $m->milestones->whereNotNull('done_at')->count();
-    $stale = $m->isOpen() && (! $m->status_updated_at || $m->status_updated_at->lt(now()->subDays(7)));
+    $stale = $m->isOpen() && $m->quarter_start->toDateString() <= $cal->today()->toDateString() && (! $m->status_updated_at || $m->status_updated_at->lt(now()->subDays(7)));
     $needsClosing = $m->isOpen() && $cal->quarterEndFor($m->quarter_start)->lt($cal->today());
 @endphp
 <div class="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 {{ ['pl-0', 'pl-6', 'pl-12', 'pl-16'][min($indent, 3)] }}">

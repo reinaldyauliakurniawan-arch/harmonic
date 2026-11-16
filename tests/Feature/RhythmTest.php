@@ -1,12 +1,14 @@
 <?php
 
 use App\Models\Event;
+use App\Models\Fundamental;
 use App\Models\Meeting;
 use App\Models\Metric;
 use App\Models\MetricValue;
 use App\Models\Mission;
 use App\Models\Problem;
 use App\Services\Access;
+use App\Services\Calendar;
 use App\Services\Meetings;
 use App\Services\Metrics;
 use App\Services\Problems;
@@ -349,4 +351,41 @@ test('any participant flags off tempo; only the facilitator or the flagger clear
     actAs($t['rep'])->post(ou('meetings.tempo', [$meeting]), ['flag' => 0])->assertForbidden();
     actAs($t['lead'])->post(ou('meetings.segment', [$meeting]), ['segment' => 1]);
     expect($meeting->fresh()->off_tempo_by)->toBeNull();
+});
+
+test('mission plan: four quarters, Annual Priority goals, moving between quarters, and planned Missions are never stale', function () {
+    $t = orgTree();
+    $f = new Fundamental(['content' => ['annual' => ['goals' => ['Grow revenue 20%', 'Hire three engineers']]]]);
+    $f->forceFill(['version' => 1, 'status' => 'published'])->save();
+    $cal = Calendar::for($t['org']);
+    $now = $cal->quarterIndex($cal->today());
+    $q = fn ($i) => $cal->quarterStart($now + $i)->toDateString();
+    $base = ['level' => 'team', 'team_seat_id' => $t['sales']->id, 'owner_id' => $t['lead']->id, 'title' => 'Open the Surabaya office', 'done_definition' => 'Office signed and staffed'];
+
+    actAs($t['lead'])->get(ou('missions.create'))->assertOk()->assertSee($cal->quarterLabel($cal->quarterStart($now + 3)))->assertSee('Hire three engineers');
+    actAs($t['lead'])->post(ou('missions.store'), $base + ['quarter_start' => $q(4)])->assertSessionHasErrors('quarter_start');
+    actAs($t['lead'])->post(ou('missions.store'), $base + ['quarter_start' => $q(2), 'annual_goal' => 'Made up goal'])->assertSessionHasErrors('annual_goal');
+    actAs($t['lead'])->post(ou('missions.store'), $base + ['quarter_start' => $q(2), 'annual_goal' => 'Grow revenue 20%'])->assertSessionHasNoErrors();
+    $m = Mission::where('title', 'Open the Surabaya office')->firstOrFail();
+    expect($m->annual_goal)->toBe('Grow revenue 20%');
+
+    actAs($t['rep'])->get(ou('missions.plan'))->assertOk()
+        ->assertSeeInOrder([$cal->quarterLabel($cal->quarterStart($now)), $cal->quarterLabel($cal->quarterStart($now + 2)), 'Open the Surabaya office'])
+        ->assertSee('Planned')->assertSee('No Mission yet')->assertSee('1 Mission in '.$cal->quarterLabel($cal->quarterStart($now + 2)));
+
+    actAs($t['rep'])->post(ou('missions.quarter', [$m]), ['quarter_start' => $q(1)])->assertForbidden();
+    actAs($t['lead'])->post(ou('missions.quarter', [$m]), ['quarter_start' => $q(1)])->assertSessionHasNoErrors();
+    expect($m->fresh()->quarter_start->toDateString())->toBe($q(1));
+    $m->milestones()->create(['title' => 'Lease signed', 'due_date' => $cal->quarterStart($now + 1)->addDays(10)->toDateString(), 'sort_order' => 1]);
+    actAs($t['lead'])->post(ou('missions.quarter', [$m]), ['quarter_start' => $q(3)])->assertSessionHasErrors('quarter_start');
+    expect($m->fresh()->quarter_start->toDateString())->toBe($q(1));
+
+    $m->forceFill(['status_updated_at' => now()->subDays(30)])->save();
+    actAs($t['lead'])->get(ou('missions.show', [$m]))->assertDontSee('Not updated this week')->assertDontSee('Off track');
+    actAs($t['lead'])->get(ou('missions.index', ['qi' => $now + 1]))->assertDontSee('Not updated this week');
+
+    $f2 = new Fundamental(['content' => ['annual' => ['goals' => ['A new goal']]]]);
+    $f2->forceFill(['version' => 2, 'status' => 'published'])->save();
+    actAs($t['lead'])->put(ou('missions.update', [$m]), ['title' => 'Open the Surabaya office', 'done_definition' => 'Office signed and staffed', 'annual_goal' => 'Grow revenue 20%'])->assertSessionHasNoErrors();
+    expect($m->fresh()->annual_goal)->toBe('Grow revenue 20%');
 });

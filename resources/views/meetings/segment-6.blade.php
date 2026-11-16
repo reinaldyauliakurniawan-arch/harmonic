@@ -1,6 +1,6 @@
 <section class="mb-8">
     <h3 class="subheading mb-2">Tasks for the coming week</h3>
-    @forelse ($created->concat($carried) as $t)
+    @forelse ($created->filter->isOpen()->concat($carried) as $t)
         @php $new = $created->contains('id', $t->id); @endphp
         <div class="flex min-h-10 flex-wrap items-center justify-between gap-x-3 border-b border-line text-small">
             <span class="flex min-w-0 items-center gap-2"><span class="badge">{{ $new ? 'New' : 'Carried over' }}</span><a class="link truncate" href="{{ route('org.tasks.show', $t) }}">{{ $t->title }}</a></span>

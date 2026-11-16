@@ -114,7 +114,8 @@ class Calendar
         $index = $this->quarterIndex($date);
         $q = (($index % 4) + 4) % 4 + 1;
 
-        return 'Q'.$q.' '.$this->quarterStart($index)->format('Y');
+        // The year is the one its Q1 starts in, so Q1 to Q4 of one fiscal year share a label even when it crosses 1 January.
+        return 'Q'.$q.' '.$this->quarterStart($index - $q + 1)->format('Y');
     }
 
     public function local(?CarbonInterface $utc): ?CarbonImmutable

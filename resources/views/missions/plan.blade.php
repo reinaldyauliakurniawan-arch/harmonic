@@ -33,7 +33,7 @@
                             <span class="text-small cell-off">No Mission yet</span>
                             <a class="link text-small" href="{{ route('org.missions.create', ['annual_goal' => $goal, 'quarter_start' => array_key_first($quarters)]) }}">Plan one</a>
                         @else
-                            <span class="text-small text-ink-secondary">{{ $linked->count() }} {{ \Illuminate\Support\Str::plural('Mission', $linked->count()) }} in {{ $linked->map(fn ($m) => $cal->quarterLabel($m->quarter_start))->unique()->join(', ') }}</span>
+                            <span class="text-small text-ink-secondary">{{ $linked->count() }} {{ \Illuminate\Support\Str::plural('Mission', $linked->count()) }} in {{ $linked->sortBy("quarter_start")->map(fn ($m) => $cal->quarterLabel($m->quarter_start))->unique()->join(', ') }}</span>
                         @endif
                     </li>
                 @endforeach

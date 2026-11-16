@@ -416,3 +416,11 @@ test('monthly and quarterly metrics are due only in the week the period ends', f
         'decimals' => 0, 'operator' => 'gte', 'goal_value' => 100, 'quarter_rollup' => 'sum', 'auto_problem_after' => 2])->assertSessionHasNoErrors();
     expect(Metric::where('name', 'Revenue')->value('frequency'))->toBe('monthly');
 });
+
+test('quarter labels keep one year for all four quarters of a fiscal year, even across 1 January', function () {
+    $t = orgTree();
+    $cal = Calendar::for($t['org']);
+    $labels = array_map(fn ($i) => $cal->quarterLabel($cal->quarterStart($i)), range(-1, 4));
+    expect($cal->quarterStart(1)->toDateString())->toBe('2027-01-04')
+        ->and($labels)->toBe(['Q4 2025', 'Q1 2026', 'Q2 2026', 'Q3 2026', 'Q4 2026', 'Q1 2027']);
+});

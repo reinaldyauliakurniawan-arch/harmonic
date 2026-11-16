@@ -11,8 +11,7 @@
         {{ \App\Services\Calendar::formatDate($cal->local($p->starts_at)) }}@unless ($p->all_day), {{ $cal->local($p->starts_at)->format('H:i') }}–{{ $cal->local($p->ends_at)->format('H:i') }}@endunless
     </p>
     <p class="mt-1 text-small text-ink-secondary">
-        {{ ['org' => 'Organization', 'team' => $teams[$p->team_seat_id] ?? 'Team', 'pair' => 'Just the two of you', 'private' => 'Only you'][$p->scope] }}
-       , Created by {{ $p->creator?->name }}@if ($p->partner), With {{ $p->partner->name }}@endif
+        {{ ['org' => 'Organization', 'team' => $teams[$p->team_seat_id] ?? 'Team', 'pair' => 'Just the two of you', 'private' => 'Only you'][$p->scope] }}, Created by {{ $p->creator?->name }}@if ($p->partner), With {{ $p->partner->name }}@endif
     </p>
     @if ($p->type === 'weekly_meeting' && Route::has('org.meetings.run'))
         <a href="{{ route('org.meetings.run', $p) }}" class="btn btn-primary mt-4">Open meeting</a>

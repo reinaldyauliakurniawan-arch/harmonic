@@ -15,7 +15,7 @@
     @forelse ($queue as $p)
         <div class="flex flex-wrap items-center gap-3 border-b border-line py-3">
             <span class="w-6 text-center font-semibold {{ $p->rank ? 'text-brass' : 'text-ink-muted' }}">{{ $p->rank ?? '–' }}</span>
-            <span class="flex-1 font-medium">{{ $p->title }}</span>
+            <span class="min-w-48 flex-1 font-medium">{{ $p->title }}</span>
             <span class="text-small text-ink-secondary">{{ $p->owner?->name ?? 'No owner' }}</span>
             @can('maintain', $p)
                 @if ($p->rank || $picked < 3)

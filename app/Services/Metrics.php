@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ActivityLog;
+use App\Models\Meeting;
 use App\Models\Metric;
 use App\Models\MetricValue;
 use App\Models\Problem;
@@ -15,6 +16,8 @@ use Illuminate\Validation\ValidationException;
 class Metrics
 {
     public const OPERATORS = ['gte' => '≥', 'lte' => '≤', 'eq' => '=', 'gt' => '>', 'lt' => '<', 'between' => '–'];
+
+    private array $metThisWeek = [];
 
     public function __construct(private Access $access, private Tenant $tenant) {}
 
@@ -86,6 +89,16 @@ class Metrics
             'quarterly' => $this->cal()->weekNumber($week) === 13,
             default => true,
         };
+    }
+
+    /** My Numbers and Home ask for the week that just ended until the team's Weekly Meeting this week has ended (N-01). */
+    public function entryWeek(Metric $metric): CarbonImmutable
+    {
+        $week = $this->cal()->currentWeekStart();
+        $met = $this->metThisWeek[$metric->team_seat_id] ??= Meeting::where('team_seat_id', $metric->team_seat_id)
+            ->whereNotNull('ended_at')->where('scheduled_for', '>=', $week->utc())->exists();
+
+        return $met ? $week : $week->subWeek();
     }
 
     public static function frequencyLabel(string $frequency): ?string

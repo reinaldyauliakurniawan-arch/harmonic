@@ -14,7 +14,7 @@
         @if ($numbers->isNotEmpty())
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
                 <p>{{ $numbers->count() }} of your numbers {{ $numbers->count() === 1 ? 'isn\'t' : 'aren\'t' }} entered yet: {{ $numbers->pluck('name')->join(', ') }}.</p>
-                <a href="{{ route('org.numbers.index') }}" class="btn btn-primary">Enter this week</a>
+                <a href="{{ route('org.numbers.index') }}" class="btn btn-primary">Enter numbers</a>
             </div>
         @endif
         @if ($tasks->isNotEmpty())

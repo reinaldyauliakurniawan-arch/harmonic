@@ -105,7 +105,8 @@ test('My Numbers saves every metric in one request', function () {
     actAs($t['rep'])->post(ou('numbers.store'), ['values' => [$a->id => '50', $b->id => '1.2.3']])->assertSessionHasErrors('values.'.$b->id);
     expect(MetricValue::count())->toBe(0);
     actAs($t['rep'])->post(ou('numbers.store'), ['values' => [$a->id => '50', $b->id => '2']])->assertSessionHasNoErrors();
-    expect(MetricValue::where('week_start', '2026-11-09')->count())->toBe(2);
+    // No Weekly Meeting has ended this week, so the values go to the week that just ended.
+    expect(MetricValue::where('week_start', '2026-11-02')->count())->toBe(2);
 });
 
 test('problem ranks are unique per team and horizon, and a fourth pushes rank 3 out', function () {
@@ -232,7 +233,7 @@ test('home shows numbers to enter, overdue tasks, and leader blocks', function (
     $t = orgTree();
     $m = mkMetric($t);
     mkTask(['r' => $t['rep']->id, 'due_date' => '2026-11-01', 'title' => 'Late thing']);
-    actAs($t['rep'])->get(ou('home'))->assertOk()->assertSee('Enter this week')->assertSee('Late thing')->assertSee('10 days overdue');
+    actAs($t['rep'])->get(ou('home'))->assertOk()->assertSee('Enter numbers')->assertSee('Late thing')->assertSee('10 days overdue');
     actAs($t['lead'])->get(ou('home'))->assertOk()->assertSee('Across your teams')->assertSee('Qualified leads');
     $t['repSeat']->forceFill(['holder_id' => null])->save();
     app(Access::class)->refresh();
@@ -405,9 +406,10 @@ test('monthly and quarterly metrics are due only in the week the period ends', f
     actAs($t['rep'])->postJson(ou('metrics.value', [$m]), ['week_start' => '2026-10-26', 'value' => '41'])->assertOk()->assertJson(['status' => 'on']);
     actAs($t['rep'])->get(ou('metrics.index', ['team' => $t['sales']->id]))->assertOk()->assertSee('Monthly, due in the week the month ends');
 
-    actAs($t['rep'])->get(ou('numbers.index'))->assertOk()->assertSee('Nothing due this week')->assertDontSee('Save this week');
+    actAs($t['rep'])->get(ou('numbers.index'))->assertOk()->assertSee('Nothing due this week')->assertDontSee('Save numbers');
     actAs($t['rep'])->get(ou('home'))->assertDontSee('Qualified leads');
-    $this->travelTo(now()->parse('2026-12-01 03:00:00'));
+    // November closes in the week of 30 Nov, which My Numbers asks for the following week.
+    $this->travelTo(now()->parse('2026-12-08 03:00:00'));
     actAs($t['rep'])->get(ou('numbers.index'))->assertOk()->assertSee('Qualified leads')->assertSee('Not due this week: Churn');
     actAs($t['rep'])->post(ou('numbers.store'), ['values' => [$m->id => '50', $q->id => '3']])->assertSessionHasNoErrors();
     expect(MetricValue::where('week_start', '2026-11-30')->pluck('metric_id')->all())->toBe([$m->id]);
@@ -423,4 +425,25 @@ test('quarter labels keep one year for all four quarters of a fiscal year, even 
     $labels = array_map(fn ($i) => $cal->quarterLabel($cal->quarterStart($i)), range(-1, 4));
     expect($cal->quarterStart(1)->toDateString())->toBe('2027-01-04')
         ->and($labels)->toBe(['Q4 2025', 'Q1 2026', 'Q2 2026', 'Q3 2026', 'Q4 2026', 'Q1 2027']);
+});
+
+test('My Numbers asks for the week that just ended until the team Weekly Meeting this week has ended', function () {
+    $t = orgTree();
+    $m = mkMetric($t);
+    $this->travelTo(now()->parse('2026-11-16 01:00:00')); // Monday morning in Jakarta
+    actAs($t['rep'])->get(ou('numbers.index'))->assertOk()->assertSee('Week of Mon, 9 Nov 2026');
+    actAs($t['rep'])->get(ou('home'))->assertSee('1 of your numbers isn');
+    actAs($t['rep'])->post(ou('numbers.store'), ['values' => [$m->id => '45'], 'weeks' => [$m->id => '2026-11-09']])->assertSessionHasNoErrors();
+    expect(MetricValue::where('metric_id', $m->id)->pluck('week_start')->map->toDateString()->all())->toBe(['2026-11-09']);
+    actAs($t['rep'])->get(ou('home'))->assertDontSee('of your numbers isn');
+
+    $meeting = new Meeting(['team_seat_id' => $t['sales']->id, 'type' => 'weekly', 'scheduled_for' => now()->parse('2026-11-16 02:00:00')]);
+    $meeting->forceFill(['started_at' => now(), 'ended_at' => now()])->save();
+    actAs($t['rep'])->get(ou('numbers.index'))->assertSee('Week of Mon, 16 Nov 2026');
+
+    // A form opened before the meeting ended still saves into the week it showed.
+    actAs($t['rep'])->post(ou('numbers.store'), ['values' => [$m->id => '47'], 'weeks' => [$m->id => '2026-11-09']])->assertSessionHasNoErrors();
+    expect(MetricValue::where('metric_id', $m->id)->where('week_start', '2026-11-09')->value('value'))->toBe(47.0);
+    actAs($t['rep'])->post(ou('numbers.store'), ['values' => [$m->id => '12'], 'weeks' => [$m->id => '2026-10-26']])->assertSessionHasNoErrors();
+    expect(MetricValue::where('metric_id', $m->id)->where('week_start', '2026-11-16')->value('value'))->toBe(12.0);
 });

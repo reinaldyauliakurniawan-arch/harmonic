@@ -61,13 +61,13 @@
         </div>
     </main>
 
-    <nav class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-paper md:hidden" aria-label="Quick">
+    <nav class="fixed inset-x-0 bottom-0 z-20 tabbar grid grid-cols-5 border-t border-line md:hidden" aria-label="Quick">
         @foreach ([['Home', 'org.home', 'house'], ['Tasks', 'org.tasks.index', 'list-checks'], ['Calendar', 'org.calendar.index', 'calendar'], ['My Numbers', 'org.numbers.index', 'hash']] as [$label, $route, $icon])
-            <a href="{{ route($route) }}" class="flex min-h-14 flex-col items-center justify-center gap-0.5 text-caption {{ $isActive($route) ? 'text-brass' : 'text-ink-secondary' }}" @if ($isActive($route)) aria-current="page" @endif><x-icon :name="$icon" :size="20" />{{ $label }}</a>
+            <a href="{{ route($route) }}" class="flex min-h-14 flex-col items-center justify-center gap-0.5 text-caption {{ $isActive($route) ? 'font-semibold text-brass' : 'text-ink-secondary' }}" @if ($isActive($route)) aria-current="page" @endif><x-icon :name="$icon" :size="20" />{{ $label }}</a>
         @endforeach
         <button type="button" class="flex min-h-14 flex-col items-center justify-center gap-0.5 text-caption text-ink-secondary" @click="openMenu" aria-controls="mobile-menu" :aria-expanded="menu" x-ref="menuButton"><x-icon name="menu" :size="20" />Menu</button>
     </nav>
-    <div id="mobile-menu" class="sidebar fixed inset-0 z-40 overflow-y-auto md:hidden" x-show="menu" x-cloak role="dialog" aria-modal="true" aria-label="Menu">
+    <div id="mobile-menu" class="sidebar fixed inset-0 z-40 overflow-y-auto md:hidden" x-show="menu" x-transition:leave="transition duration-200 ease-in" x-transition:leave-end="translate-y-8 opacity-0" x-cloak role="dialog" aria-modal="true" aria-label="Menu">
         <div class="flex items-center justify-between px-5 pt-4">
             <span class="wordmark">Harmonic</span>
             <button type="button" class="btn btn-ghost" @click="closeMenu" aria-label="Close menu" x-ref="menuClose"><x-icon name="x" :size="20" /></button>

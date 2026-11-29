@@ -40,7 +40,9 @@ document.addEventListener('alpine:init', () => {
   }));
 
   Alpine.data('toast', () => ({
-    init() { setTimeout(() => this.$root.remove(), 3000); },
+    init() {
+      setTimeout(() => { this.$root.classList.add('is-leaving'); setTimeout(() => this.$root.remove(), 200); }, 3000);
+    },
   }));
 
   // Reorderable list: children with data-sort-id, drag and drop plus arrow buttons for keyboard and touch.

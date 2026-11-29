@@ -28,3 +28,4 @@ Thumbs.db
 # Installed agent skills; reinstall from skills-lock.json
 /.agents
 /.claude/skills
+graphify-out/

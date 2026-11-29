@@ -50,6 +50,9 @@
 
     --shadow-float: 0 1px 5px -4px rgb(19 19 22 / 0.7), 0 0 0 1px rgb(34 42 53 / 0.08), 0 12px 32px rgb(34 42 53 / 0.12);
     --shadow-group: 0 1px 5px -4px rgb(19 19 22 / 0.7), 0 0 0 1px rgb(34 42 53 / 0.08), 0 4px 8px rgb(34 42 53 / 0.05);
+
+    /* A critically damped spring as a curve: fast start, no overshoot, soft settle. CSS has no real spring without a JS library. */
+    --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -88,6 +91,8 @@
     h1, h2, h3 { text-wrap: balance; }
     @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { transition: none !important; animation: none !important; }
+        /* Reduced motion keeps a short cross-fade for things that appear, so arrival is still visible without movement. */
+        .fade-in, .sidepanel, .dialog[open], #mobile-menu, details[open] > .float { animation: opacity-in 150ms ease-out !important; }
     }
     /* Page to page: only the content column cross-fades; the sidebar and phone bar stay still. */
     @view-transition { navigation: auto; }
@@ -126,8 +131,9 @@
         background: var(--color-surface); box-shadow: 0 1px 2px rgb(34 42 53 / 0.05); cursor: pointer; white-space: nowrap;
         transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out, transform 80ms ease-out; }
     /* Buttons step up on hover and press down on click, so every control answers the pointer. */
-    .btn:hover:not([disabled]) { transform: translateY(-1px); }
-    .btn:active:not([disabled]) { transform: translateY(0) scale(0.98); }
+    /* Hover lift only where hover exists; on touch it would stick after the tap. */
+    @media (hover: hover) { .btn:hover:not([disabled]) { transform: translateY(-1px); } }
+    .btn:active:not([disabled]) { transform: translateY(0) scale(0.97); transition-duration: 0ms, 0ms, 0ms, 60ms; }
     @media (pointer: coarse) { .btn { min-height: 44px; } }
     .btn:hover { background: var(--color-hover); }
     /* The inset top highlight gives the ink pill a pressed edge instead of a flat slab. */
@@ -218,7 +224,16 @@
     .sidepanel { position: fixed; top: 0; right: 0; bottom: 0; width: 440px; max-width: 100%; background: var(--color-surface); box-shadow: var(--shadow-float); border-radius: var(--radius-surface) 0 0 var(--radius-surface); overflow-y: auto; z-index: 40; padding: 24px; }
     @media (max-width: 767px) { .sidepanel { width: 100%; border-radius: 0; } }
     .fade-in { animation: fade-in 150ms ease-out; }
+    /* The panel lives on the right edge, so it arrives from the right edge. */
+    .sidepanel { animation: panel-in 320ms var(--ease-spring); }
+    @keyframes panel-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
     details[open]:not(.nav-group) > :not(summary) { animation: fade-in-sm 120ms ease-out; }
+    /* Menus grow out of the control that opened them. */
+    details[open] > .float { animation: pop-in 180ms var(--ease-spring); transform-origin: top left; }
+    details[open] > .float.right-0 { transform-origin: top right; }
+    details[open] > .float.bottom-full { transform-origin: bottom left; }
+    @keyframes pop-in { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: none; } }
+    @keyframes opacity-in { from { opacity: 0; } to { opacity: 1; } }
     @keyframes fade-in-sm { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
     .saved { display: inline-flex; align-items: center; gap: 4px; color: var(--color-ink-secondary); }
     .facts { display: grid; grid-template-columns: auto 1fr; font-size: 13px; line-height: 19px; }
@@ -228,6 +243,18 @@
     @keyframes fade-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
     .toast { position: fixed; left: 16px; bottom: 80px; background: var(--color-ink); color: var(--color-paper); border-radius: 10px; padding: 10px 16px; font-size: 14px; z-index: 50; box-shadow: var(--shadow-float); }
     @media (min-width: 768px) { .toast { bottom: 16px; } }
+    /* It rose from the bottom, so it leaves the same way. */
+    .toast.is-leaving { opacity: 0; transform: translateY(8px); transition: opacity 180ms ease-in, transform 180ms ease-in; }
+
+    /* Phone tab bar: a translucent floating layer that content scrolls under. */
+    .tabbar { background: color-mix(in srgb, var(--color-paper) 82%, transparent); backdrop-filter: blur(20px) saturate(180%); padding-bottom: env(safe-area-inset-bottom); }
+    .tabbar > * { transition: opacity 120ms ease-out; }
+    .tabbar > :active { opacity: .55; transition-duration: 0ms; }
+    @media (prefers-reduced-transparency: reduce) { .tabbar { background: var(--color-paper); backdrop-filter: none; } }
+
+    /* The full-screen menu rises from the Menu button in the tab bar. */
+    #mobile-menu { animation: sheet-in 360ms var(--ease-spring); }
+    @keyframes sheet-in { from { transform: translateY(32px); opacity: 0; } to { transform: none; opacity: 1; } }
 }
 
 @layer components {
@@ -331,7 +358,8 @@
     .rows > *:last-child { border-bottom-left-radius: var(--radius-surface); border-bottom-right-radius: var(--radius-surface); }
 
     .input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ink) 14%, transparent); }
-    .dialog[open] { animation: dialog-in 150ms ease-out; }
+    .dialog[open] { animation: dialog-in 220ms var(--ease-spring); }
+    .dialog[open]::backdrop { animation: opacity-in 200ms ease-out; }
     @keyframes dialog-in { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
 }
 
@@ -380,7 +408,7 @@
 
 /* Collapsed sidebar: a 64 px rail of icons. Unlayered so it can outrank the layout utilities on the same elements. */
 /* Width animates only while the person toggles the rail, never on load or window resize. */
-.rail-anim aside.sidebar, .rail-anim #main { transition: width 150ms ease-out, margin-left 150ms ease-out; }
+.rail-anim aside.sidebar, .rail-anim #main { transition: width 180ms var(--ease-spring), margin-left 180ms var(--ease-spring); }
 @media (min-width: 768px) {
     .nav-rail aside.sidebar { width: 64px; }
     .nav-rail #main { margin-left: 64px; }
@@ -396,3 +424,8 @@
     .nav-rail aside details > summary[aria-label="Account menu"] { justify-content: center; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .rail-anim aside.sidebar, .rail-anim #main { transition: none; } }
+
+/* Increased contrast: hairlines turn into real borders. !important because the theme blocks above set these with higher specificity. */
+@media (prefers-contrast: more) {
+    :root { --color-line: var(--color-line-strong) !important; --color-bar: var(--color-line-strong) !important; }
+}

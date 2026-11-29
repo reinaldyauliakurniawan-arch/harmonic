@@ -7,7 +7,7 @@
     $today = $cal->today()->toDateString();
 @endphp
 <x-app title="Calendar" wide>
-    <x-page-header title="Calendar" description="Meetings, sessions, guided events, and your due dates in one place.">
+    <x-page-header title="Calendar" description="Your meetings, sessions, guided events, and due dates.">
         <x-slot:actions><a href="{{ route('org.calendar.index', $base + ['date' => $date->toDateString(), 'new' => 1]) }}" class="btn btn-primary">New event</a></x-slot:actions>
     </x-page-header>
     <x-errors />

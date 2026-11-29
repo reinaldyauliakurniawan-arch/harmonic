@@ -3,7 +3,7 @@
     $filters = array_filter(['level' => $q['level'] ?? null, 'team' => $q['team'] ?? null]);
 @endphp
 <x-app title="Mission plan" wide>
-    <x-page-header title="Mission plan" description="This quarter and the next three side by side. Plan ahead, and check that every Annual Priority goal has Missions behind it.">
+    <x-page-header title="Mission plan" description="This quarter and the next three side by side, so you can check that every Annual Priority goal has Missions behind it.">
         <x-slot:actions><a href="{{ route('org.missions.create') }}" class="btn btn-primary">New Mission</a></x-slot:actions>
     </x-page-header>
     <x-errors />

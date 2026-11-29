@@ -1,6 +1,6 @@
 <x-plain title="Your organizations">
     @if ($active->isNotEmpty())
-        <x-page-header title="Your organizations" description="Choose where to work. You can switch from the top bar at any time." />
+        <x-page-header title="Your organizations" description="Choose where to work. You can switch later from the organization name at the top of the navigation." />
         <div class="rows max-w-xl">
             @foreach ($active as $m)
                 <a href="{{ route('org.home', ['organization' => $m->organization->slug]) }}" class="flex min-h-12 items-center justify-between px-2 hover:bg-hover">

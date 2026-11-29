@@ -20,7 +20,7 @@
     @elseif ($rec && $rec->mode === 'quick' && $p->status === 'solving')
         <form method="POST" action="{{ route('org.solve.quick', $p) }}" class="space-y-4" novalidate>
             @csrf {!! $hidden !!}
-            <x-field name="statement" label="State" type="textarea" rows="2" :value="$rec->statement" help="Say the problem in one sentence. Not the symptom, not the fix." maxlength="280" />
+            <x-field name="statement" label="State" type="textarea" rows="2" :value="$rec->statement" help="Describe the problem itself in one sentence, without its symptoms or a fix." maxlength="280" />
             <x-field name="solution" label="Solution" type="textarea" rows="3" :value="$rec->solution" maxlength="2000" />
             <div class="flex flex-wrap gap-2">
                 <button class="btn" name="solved" value="0">Save</button>

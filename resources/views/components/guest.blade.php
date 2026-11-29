@@ -33,7 +33,7 @@
         <p class="wordmark text-[22px] leading-7">Harmonic</p>
         <div class="hero-in mt-10 lg:my-auto">
             <p class="display">Run your organization on six sections, one week at a time.</p>
-            <p class="mt-4 max-w-[46ch] text-ink-secondary lg:mt-6 lg:text-[17px] lg:leading-7">Direction, Measurements, Team, Resolution, Procedures and Discipline in one place, so everyone plays from the same score.</p>
+            <p class="mt-4 max-w-[46ch] text-ink-secondary lg:mt-6 lg:text-[17px] lg:leading-7">Everyone sees the same direction, numbers and problems, and each team works through them in its Weekly Meeting.</p>
         </div>
         <ol class="hidden max-w-[560px] lg:block" aria-label="The six sections">
             @foreach ($sections as [$name, $tagline])

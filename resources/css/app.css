@@ -150,14 +150,20 @@
     .input { width: 100%; min-height: 40px; padding: 8px 12px; border-radius: var(--radius-control); background: var(--color-surface);
         border: 1px solid var(--color-bar); color: var(--color-ink); font-size: 14px; box-shadow: 0 1px 2px rgb(34 42 53 / 0.04); transition: border-color 120ms ease-out, box-shadow 120ms ease-out; }
     .input:hover { border-color: var(--color-line-strong); }
-    .input:focus { border-color: var(--color-ink); background: var(--color-surface); }
+    .input:focus { border-color: var(--color-ink); background-color: var(--color-surface); }
     /* Inputs show focus with the ink border and halo; the global outline on top doubled it. */
     .input:focus-visible { outline: none; }
     /* Cal Sans draws its space wider than an "n" (0.6 em); pull it back to a normal gap. */
     .title, .heading, .figure, .wordmark, .display { word-spacing: -0.3em; }
-    .input:disabled, .input[readonly] { background: var(--color-field); opacity: .75; }
+    .input:disabled, .input[readonly] { background-color: var(--color-field); opacity: .75; }
     /* Compact controls for filter rows: they refine a list, they are not the page. */
-    .input-sm { width: auto; min-height: 32px; padding: 4px 28px 4px 12px; font-size: 13px; border-radius: 9999px; }
+    .input-sm { width: auto; min-height: 32px; padding: 4px 12px; font-size: 13px; border-radius: 9999px; }
+    /* Our own chevron: the native arrow ignores padding and sits against the border. Hex mirrors ink-muted, since a data URI cannot read tokens. */
+    select.input { appearance: none; padding-right: 36px; background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B6B6B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+    select.input-sm { padding-right: 32px; background-position: right 10px center; background-size: 14px; }
+    :root[data-theme="dark"] select.input { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238F8F94' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) select.input { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238F8F94' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); } }
     @media (pointer: coarse) { .input-sm, .filters label { min-height: 44px; } }
     .filters { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 13px; }
     .filters label { display: inline-flex; align-items: center; gap: 6px; color: var(--color-ink-secondary); white-space: nowrap; }
@@ -447,7 +453,9 @@
     .nav-rail aside .rail-hide { display: none; }
     .nav-rail aside .rail-show { display: inline; }
     .nav-rail aside .rail-head { padding: 20px 0 12px; }
-    .nav-rail aside .rail-head > div:first-child { justify-content: center; }
+    /* In the rail the appearance switch stacks under the collapse button, so it stays reachable. */
+    .nav-rail aside .rail-head > div:first-child { flex-direction: column; justify-content: center; }
+    .nav-rail aside .rail-head form { order: 1; margin-left: 0; }
     .nav-rail aside nav { padding-left: 10px; padding-right: 10px; }
     .nav-rail aside .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .nav-rail aside .nav-item, .nav-rail aside .nav-top { justify-content: center; padding: 8px 0; }

@@ -34,7 +34,7 @@
         <div class="rail-head px-5 pb-4 pt-6">
             <div class="flex items-center justify-between gap-2">
                 <a href="{{ route('org.home') }}" class="wordmark rail-hide block">Harmonic</a>
-                <x-theme-toggle class="rail-hide ml-auto" />
+                <x-theme-toggle class="ml-auto" />
                 <button type="button" class="icon-btn" @click="toggleRail" :aria-expanded="expanded" aria-controls="sidebar-nav" aria-label="Collapse sidebar" x-ref="railButton">
                     <span class="rail-hide"><x-icon name="panel-left-close" /></span><span class="rail-show"><x-icon name="panel-left-open" /></span>
                 </button>
@@ -46,9 +46,9 @@
     </aside>
 
     <header class="glass sticky top-0 z-20 flex h-13 items-center justify-between gap-3 border-b border-line px-4 md:hidden">
-        <div class="min-w-0">
+        <div class="flex min-w-0 items-baseline">
             <a href="{{ route('org.home') }}" class="wordmark text-[20px]">Harmonic</a>
-            <span class="ml-2 truncate text-caption text-ink-secondary">{{ $org->name }}</span>
+            <span class="ml-2 min-w-0 truncate text-caption text-ink-secondary">{{ $org->name }}</span>
         </div>
         <div class="flex items-center gap-1">
             <x-theme-toggle />

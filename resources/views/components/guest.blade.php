@@ -44,7 +44,7 @@
             @endforeach
         </ol>
     </header>
-    <main id="main" class="relative flex justify-center px-4 py-8 lg:min-h-screen lg:items-center lg:px-12">
+    <main id="main" class="relative flex justify-center px-4 py-8 md:justify-start md:px-6 lg:min-h-screen lg:items-center lg:justify-center lg:px-12">
         <div class="glass glass-card materialize w-full max-w-[420px] p-6 md:p-8">{{ $slot }}</div>
     </main>
     <x-toast />

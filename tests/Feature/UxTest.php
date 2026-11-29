@@ -84,3 +84,16 @@ test('the appearance switch works for guests and members and only takes known th
     actAs($t['rep'])->get(ou('home'))->assertSee('Switch to light appearance');
     actAs($t['rep'])->from(ou('home'))->put(route('profile.theme'), ['theme' => 'light'])->assertRedirect(ou('home'))->assertCookie('theme', 'light');
 });
+
+test('the solve statement hint and the organization picker use the rewritten copy', function () {
+    $t = orgTree();
+    $p = mkProblem($t['lead'], $t['sales']->id);
+    actAs($t['rep'])->post(ou('solve.start', [$p]), ['mode' => 'quick']);
+    actAs($t['rep'])->get(ou('problems.show', [$p]))->assertSee('Describe the problem itself in one sentence, without its symptoms or a fix.');
+
+    $user = $t['admin']->user;
+    app(Onboarding::class)->createOrganization('Second Org', 'active', 'invite', $user);
+    session()->forget('password_hash_web');
+    $this->actingAs($user)->get(route('start'))->assertOk()
+        ->assertSee('You can switch later from the organization name at the top of the navigation.');
+});

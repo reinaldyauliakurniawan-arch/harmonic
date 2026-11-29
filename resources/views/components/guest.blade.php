@@ -9,25 +9,43 @@
         ['Procedures', 'How all the parts arrange together'],
         ['Discipline', 'The actual performance'],
     ];
+    // One line per section, each the next harmonic of the first: the product's name drawn as its backdrop.
+    $waves = [];
+    foreach (range(1, 6) as $n) {
+        $d = '';
+        for ($x = 0; $x <= 1440; $x += 12) {
+            $d .= ($x ? 'L' : 'M').$x.' '.round(80 + $n * 64 + 40 / sqrt($n) * sin($x / 1440 * $n * 2 * M_PI + $n), 1);
+        }
+        $waves[] = $d;
+    }
 @endphp
 <!doctype html>
 <html lang="en" @if (in_array(request()->cookie('theme'), ['light', 'dark'], true)) data-theme="{{ request()->cookie('theme') }}" @endif>
 <head><x-head :title="$title" /></head>
-<body class="min-h-screen lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-    <header class="sidebar flex flex-col px-6 py-6 lg:border-r lg:sticky lg:top-0 lg:h-screen lg:px-12 lg:py-12">
-        <p class="wordmark text-[28px] leading-8 lg:text-[36px] lg:leading-10">Harmonic</p>
-        <p class="mt-2 max-w-[34ch] text-small text-ink-secondary lg:mt-4 lg:text-body">Run your organization on six sections, one week at a time.</p>
-        <ol class="mt-auto hidden lg:block" aria-label="The six sections">
+<body class="relative min-h-screen overflow-x-hidden lg:grid lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+    <svg class="staff pointer-events-none fixed inset-0 -z-0 h-full w-full text-ink" viewBox="0 0 1440 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+        @foreach ($waves as $d)
+            <path d="{{ $d }}" />
+        @endforeach
+    </svg>
+
+    <header class="relative flex flex-col px-6 pb-2 pt-8 lg:h-screen lg:px-16 lg:py-14">
+        <p class="wordmark text-[22px] leading-7">Harmonic</p>
+        <div class="hero-in mt-10 lg:my-auto">
+            <p class="display">Run your organization on six sections, one week at a time.</p>
+            <p class="mt-4 max-w-[46ch] text-ink-secondary lg:mt-6 lg:text-[17px] lg:leading-7">Direction, Measurements, Team, Resolution, Procedures and Discipline in one place, so everyone plays from the same score.</p>
+        </div>
+        <ol class="hidden max-w-[560px] lg:block" aria-label="The six sections">
             @foreach ($sections as [$name, $tagline])
-                <li class="flex items-baseline justify-between gap-6 border-t border-line py-3.5 last:border-b">
+                <li class="flex items-baseline justify-between gap-6 border-t border-line py-3 last:border-b">
                     <span class="font-medium">{{ $name }}</span>
                     <span class="text-right text-small text-ink-muted">{{ $tagline }}</span>
                 </li>
             @endforeach
         </ol>
     </header>
-    <main id="main" class="flex justify-center px-4 py-8 lg:min-h-screen lg:items-center lg:px-10">
-        <div class="box w-full max-w-[420px] md:p-8">{{ $slot }}</div>
+    <main id="main" class="relative flex justify-center px-4 py-8 lg:min-h-screen lg:items-center lg:px-12">
+        <div class="glass glass-card materialize w-full max-w-[420px] p-6 md:p-8">{{ $slot }}</div>
     </main>
     <x-toast />
 </body>

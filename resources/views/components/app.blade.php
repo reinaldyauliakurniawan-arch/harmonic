@@ -44,7 +44,7 @@
         <div class="border-t border-line p-2">@include('partials.account-menu', ['up' => true])</div>
     </aside>
 
-    <header class="flex h-13 items-center justify-between gap-3 border-b border-line px-4 md:hidden">
+    <header class="glass sticky top-0 z-20 flex h-13 items-center justify-between gap-3 border-b border-line px-4 md:hidden">
         <div class="min-w-0">
             <a href="{{ route('org.home') }}" class="wordmark text-[20px]">Harmonic</a>
             <span class="ml-2 truncate text-caption text-ink-secondary">{{ $org->name }}</span>
@@ -61,7 +61,7 @@
         </div>
     </main>
 
-    <nav class="fixed inset-x-0 bottom-0 z-20 tabbar grid grid-cols-5 border-t border-line md:hidden" aria-label="Quick">
+    <nav class="glass fixed inset-x-0 bottom-0 z-20 tabbar grid grid-cols-5 border-t border-line md:hidden" aria-label="Quick">
         @foreach ([['Home', 'org.home', 'house'], ['Tasks', 'org.tasks.index', 'list-checks'], ['Calendar', 'org.calendar.index', 'calendar'], ['My Numbers', 'org.numbers.index', 'hash']] as [$label, $route, $icon])
             <a href="{{ route($route) }}" class="flex min-h-14 flex-col items-center justify-center gap-0.5 text-caption {{ $isActive($route) ? 'font-semibold text-brass' : 'text-ink-secondary' }}" @if ($isActive($route)) aria-current="page" @endif><x-icon :name="$icon" :size="20" />{{ $label }}</a>
         @endforeach

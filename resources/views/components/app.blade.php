@@ -33,7 +33,7 @@
     <aside class="sidebar fixed inset-y-0 left-0 hidden w-60 flex-col border-r md:flex" aria-label="Main">
         <div class="rail-head px-5 pb-4 pt-6">
             <div class="flex items-center justify-between gap-2">
-                <a href="{{ route('org.home') }}" class="wordmark rail-hide block">Harmonic</a>
+                <a href="{{ route('org.home') }}" class="rail-hide block text-ink" aria-label="Harmonic home"><x-logo class="h-[18px]" /></a>
                 <x-theme-toggle class="ml-auto" />
                 <button type="button" class="icon-btn" @click="toggleRail" :aria-expanded="expanded" aria-controls="sidebar-nav" aria-label="Collapse sidebar" x-ref="railButton">
                     <span class="rail-hide"><x-icon name="panel-left-close" /></span><span class="rail-show"><x-icon name="panel-left-open" /></span>
@@ -46,8 +46,8 @@
     </aside>
 
     <header class="glass sticky top-0 z-20 flex h-13 items-center justify-between gap-3 border-b border-line px-4 md:hidden">
-        <div class="flex min-w-0 items-baseline">
-            <a href="{{ route('org.home') }}" class="wordmark text-[20px]">Harmonic</a>
+        <div class="flex min-w-0 items-center">
+            <a href="{{ route('org.home') }}" class="shrink-0 self-center text-ink" aria-label="Harmonic home"><x-logo class="h-[17px]" /></a>
             <span class="ml-2 min-w-0 truncate text-caption text-ink-secondary">{{ $org->name }}</span>
         </div>
         <div class="flex items-center gap-1">
@@ -71,7 +71,7 @@
     </nav>
     <div id="mobile-menu" class="sidebar fixed inset-0 z-40 overflow-y-auto md:hidden" x-show="menu" x-transition:leave="transition duration-200 ease-in" x-transition:leave-end="translate-y-8 opacity-0" x-cloak role="dialog" aria-modal="true" aria-label="Menu">
         <div class="flex items-center justify-between px-5 pt-4">
-            <span class="wordmark">Harmonic</span>
+            <x-logo class="h-5 text-ink" />
             <button type="button" class="btn btn-ghost" @click="closeMenu" aria-label="Close menu" x-ref="menuClose"><x-icon name="x" :size="20" /></button>
         </div>
         <div class="px-5">@include('partials.org-switcher')</div>

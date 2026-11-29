@@ -154,7 +154,7 @@
     /* Inputs show focus with the ink border and halo; the global outline on top doubled it. */
     .input:focus-visible { outline: none; }
     /* Cal Sans draws its space wider than an "n" (0.6 em); pull it back to a normal gap. */
-    .title, .heading, .figure, .wordmark, .display { word-spacing: -0.3em; }
+    .title, .heading, .figure, .display { word-spacing: -0.3em; }
     .input:disabled, .input[readonly] { background-color: var(--color-field); opacity: .75; }
     /* Compact controls for filter rows: they refine a list, they are not the page. */
     .input-sm { width: auto; min-height: 32px; padding: 4px 12px; font-size: 13px; border-radius: 9999px; }
@@ -198,7 +198,6 @@
     .link:hover { text-decoration-color: currentColor; }
     .skeleton { background: var(--color-hover); border-radius: 4px; height: 14px; }
 
-    .wordmark { font-family: var(--font-title); font-size: 22px; line-height: 28px; letter-spacing: 0.01em; color: var(--color-ink); }
     .nav-item, .nav-top, .menu-item, .icon-btn, .tab { transition: background-color 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out; }
     /* The nav scrolls inside the sidebar; the fade says there is more below. */
     .nav-scroll { mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent); padding-bottom: 24px; }

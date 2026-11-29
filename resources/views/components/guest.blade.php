@@ -30,7 +30,7 @@
     </svg>
 
     <header class="relative flex flex-col px-6 pb-2 pt-8 lg:h-screen lg:px-16 lg:py-14">
-        <div class="flex items-center justify-between"><p class="wordmark text-[22px] leading-7">Harmonic</p><x-theme-toggle /></div>
+        <div class="flex items-center justify-between"><a href="{{ url('/') }}" class="text-ink" aria-label="Harmonic home"><x-logo class="h-6" /></a><x-theme-toggle /></div>
         <div class="hero-in mt-10 lg:my-auto">
             <p class="display">Run your organization on six sections, one week at a time.</p>
             <p class="mt-4 max-w-[46ch] text-ink-secondary lg:mt-6 lg:text-[17px] lg:leading-7">Everyone sees the same direction, numbers and problems, and each team works through them in its Weekly Meeting.</p>

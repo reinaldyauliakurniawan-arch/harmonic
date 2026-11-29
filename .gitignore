@@ -29,3 +29,6 @@ Thumbs.db
 /.agents
 /.claude/skills
 graphify-out/
+
+# ux-audit evidence and reports
+/.jez

@@ -284,7 +284,7 @@ document.addEventListener('alpine:init', () => {
       if (!e.target.name || e.target.type === 'submit') return;
       try {
         const res = await fetch(this.$root.action, {
-          method: 'POST', credentials: 'same-origin', body: new FormData(this.$root),
+          method: 'POST', credentials: 'same-origin', body: new FormData(this.$root), keepalive: true,
           headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         });
         this.failed = !res.ok;
@@ -351,7 +351,7 @@ document.addEventListener('alpine:init', () => {
 
 // A page transition aborted by a reload or resize only skips the cross-fade; it is not an error.
 ['pageswap', 'pagereveal'].forEach((type) => window.addEventListener(type, (e) => {
-  if (e.viewTransition) { e.viewTransition.ready.catch(() => {}); e.viewTransition.finished.catch(() => {}); }
+  if (e.viewTransition) { e.viewTransition.ready.catch(() => {}); e.viewTransition.finished.catch(() => {}); e.viewTransition.updateCallbackDone?.catch(() => {}); }
 }));
 
 document.addEventListener('DOMContentLoaded', () => {

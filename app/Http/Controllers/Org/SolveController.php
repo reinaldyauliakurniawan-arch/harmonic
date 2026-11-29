@@ -71,6 +71,13 @@ class SolveController extends Controller
     {
         $this->authorize('solve', $problem);
         abort_unless($problem->status === 'solving' && $problem->solve?->mode === 'quick', 422);
+        // Autosave keeps a half-typed draft (adding a task reloads the page); the full rules apply on Save and Mark solved.
+        if ($request->expectsJson()) {
+            $d = $request->validate(['statement' => 'nullable|string|max:280', 'solution' => 'nullable|string|max:2000']);
+            $problem->solve->fill(['statement' => $d['statement'] ?? null, 'solution' => $d['solution'] ?? null])->save();
+
+            return response()->json(['saved' => true]);
+        }
         $d = $request->validate(['statement' => 'required|string|min:10|max:280', 'solution' => 'nullable|string|max:2000', 'solved' => 'boolean']);
         $problem->solve->fill(['statement' => $d['statement'], 'solution' => $d['solution'] ?? null])->save();
         if ($d['solved'] ?? false) {

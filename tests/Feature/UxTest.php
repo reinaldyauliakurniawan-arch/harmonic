@@ -85,15 +85,38 @@ test('the appearance switch works for guests and members and only takes known th
     actAs($t['rep'])->from(ou('home'))->put(route('profile.theme'), ['theme' => 'light'])->assertRedirect(ou('home'))->assertCookie('theme', 'light');
 });
 
-test('the solve statement hint and the organization picker use the rewritten copy', function () {
+test('the solve statement hint follows the PRD and the organization picker uses the rewritten copy', function () {
     $t = orgTree();
     $p = mkProblem($t['lead'], $t['sales']->id);
     actAs($t['rep'])->post(ou('solve.start', [$p]), ['mode' => 'quick']);
-    actAs($t['rep'])->get(ou('problems.show', [$p]))->assertSee('Describe the problem itself in one sentence, without its symptoms or a fix.');
+    actAs($t['rep'])->get(ou('problems.show', [$p]))->assertSee('Say the problem in one sentence. Not the symptom, not the fix.');
 
     $user = $t['admin']->user;
     app(Onboarding::class)->createOrganization('Second Org', 'active', 'invite', $user);
     session()->forget('password_hash_web');
     $this->actingAs($user)->get(route('start'))->assertOk()
         ->assertSee('You can switch later from the organization name at the top of the navigation.');
+});
+
+test('a published version with only some parts filled still renders every Fundamentals page', function () {
+    $t = orgTree();
+    $f = new \App\Models\Fundamental(['content' => ['annual' => ['goals' => ['Grow revenue 20%']]]]);
+    $f->forceFill(['version' => 1, 'status' => 'published'])->save();
+    foreach (['', 'plan'] as $page) {
+        actAs($t['rep'])->get(ou('fundamentals.show', $page ? ['page' => $page] : []))->assertOk();
+    }
+    actAs($t['rep'])->get(ou('fundamentals.show', ['page' => 'plan']))->assertSee('Grow revenue 20%');
+});
+
+test('quick solve keeps a half-typed draft when a field loses focus, and Mark solved still enforces the rules', function () {
+    $t = orgTree();
+    $p = mkProblem($t['lead'], $t['sales']->id);
+    actAs($t['rep'])->post(ou('solve.start', [$p]), ['mode' => 'quick']);
+
+    actAs($t['rep'])->postJson(ou('solve.quick', [$p]), ['statement' => 'Too short', 'solution' => 'Call them back'])->assertOk()->assertJson(['saved' => true]);
+    expect($p->fresh()->solve->statement)->toBe('Too short')->and($p->fresh()->status)->toBe('solving');
+    actAs($t['rep'])->get(ou('problems.show', [$p]))->assertSee('Too short')->assertSee('Call them back');
+
+    actAs($t['rep'])->post(ou('solve.quick', [$p]), ['statement' => 'Too short', 'solved' => 1])->assertSessionHasErrors('statement');
+    expect($p->fresh()->status)->toBe('solving');
 });

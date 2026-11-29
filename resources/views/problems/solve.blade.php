@@ -18,13 +18,15 @@
             <p class="text-ink-secondary">Members of this team solve it.</p>
         @endif
     @elseif ($rec && $rec->mode === 'quick' && $p->status === 'solving')
-        <form method="POST" action="{{ route('org.solve.quick', $p) }}" class="space-y-4" novalidate>
+        <form method="POST" action="{{ route('org.solve.quick', $p) }}" class="space-y-4" novalidate x-data="autosaveForm" @focusout="save">
             @csrf {!! $hidden !!}
-            <x-field name="statement" label="State" type="textarea" rows="2" :value="$rec->statement" help="Describe the problem itself in one sentence, without its symptoms or a fix." maxlength="280" />
+            <x-field name="statement" label="State" type="textarea" rows="2" :value="$rec->statement" help="Say the problem in one sentence. Not the symptom, not the fix." maxlength="280" />
             <x-field name="solution" label="Solution" type="textarea" rows="3" :value="$rec->solution" maxlength="2000" />
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <button class="btn" name="solved" value="0">Save</button>
                 <button class="btn btn-primary" name="solved" value="1">Mark solved</button>
+                <span class="saved text-small" aria-live="polite" x-show="saved" x-cloak><x-icon name="check" :size="14" />Saved</span>
+                <span class="error" aria-live="polite" x-show="failed" x-cloak>Couldn't save. Check your connection and try again.</span>
             </div>
         </form>
         <form method="POST" action="{{ route('org.solve.upgrade', $p) }}" class="mt-3">@csrf {!! $hidden !!}<button class="btn btn-sm btn-ghost">Switch to full mode</button></form>

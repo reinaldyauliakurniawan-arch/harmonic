@@ -20,7 +20,7 @@
         @break
     @case('snapshot_3y')
     @case('annual')
-        @php $s = $c[$part] ?? []; @endphp
+        @php $s = ($c[$part] ?? []) + ['target_date' => '', 'revenue' => '', 'profit' => '']; @endphp
         <dl class="grid grid-cols-2 gap-x-6 gap-y-1 text-small sm:grid-cols-3">
             <div><dt class="text-ink-secondary">Target date</dt><dd>{{ $s['target_date'] ? \App\Services\Calendar::formatDate(\Carbon\Carbon::parse($s['target_date'])) : '–' }}</dd></div>
             <div><dt class="text-ink-secondary">Revenue</dt><dd>{{ $s['revenue'] ?: '–' }}</dd></div>

@@ -33,7 +33,7 @@
         <h2 class="heading">Across your teams</h2>
         @if (isset($leader['metrics']))
             <h3 class="subheading">Last week's metrics off track or not entered</h3>
-            <div class="rows">@foreach ($leader['metrics'] as $x)<a class="flex min-h-11 items-center justify-between hover:bg-hover" href="{{ route('org.metrics.show', $x['m']) }}"><span>{{ $x['m']->name }}</span><x-status :value="$x['state']" /></a>@endforeach</div>
+            <div class="rows">@foreach ($leader['metrics'] as $x)<a class="flex min-h-11 items-center justify-between hover:bg-hover" href="{{ route('org.metrics.index', ['team' => $x['m']->team_seat_id]) }}"><span>{{ $x['m']->name }}</span><x-status :value="$x['state']" /></a>@endforeach</div>
         @endif
         @if (isset($leader['evaluate']))
             <h3 class="subheading">Problems to evaluate</h3>

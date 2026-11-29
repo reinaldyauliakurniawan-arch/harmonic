@@ -16,7 +16,10 @@
                         <form method="POST" action="{{ route('org.missions.status', $mission) }}">@csrf<input type="hidden" name="status" value="off_track"><button class="btn btn-sm">Off track</button></form>
                     @endif
                 @endcan
-                @if ($mission->status === 'off_track')
+                @php $raised = $mission->status === 'off_track' ? \App\Models\Problem::where('source_type', 'mission')->where('source_id', $mission->id)->whereIn('status', ['open', 'solving'])->first() : null; @endphp
+                @if ($raised)
+                    <a class="link text-small" href="{{ route('org.problems.show', $raised) }}">Problem raised: {{ $raised->title }}</a>
+                @elseif ($mission->status === 'off_track')
                     <a class="btn btn-sm" href="{{ route('org.problems.create', ['team' => $mission->team_seat_id, 'title' => $mission->title.' is off track', 'source_type' => 'mission', 'source_id' => $mission->id]) }}">Raise problem</a>
                 @endif
             </section>

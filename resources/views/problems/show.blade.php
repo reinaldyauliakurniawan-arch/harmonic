@@ -10,7 +10,10 @@
                 <div class="flex justify-between py-2"><dt class="text-ink-secondary">Horizon</dt><dd>{{ $p->horizon === 'short' ? 'Short-term' : 'Long-term' }}</dd></div>
                 <div class="flex justify-between py-2"><dt class="text-ink-secondary">Raised by</dt><dd>{{ $p->raiser?->name }}</dd></div>
                 <div class="flex justify-between py-2"><dt class="text-ink-secondary">Opened</dt><dd>{{ $p->created_at->diffForHumans() }}</dd></div>
-                @if ($source)<div class="py-2"><dt class="text-ink-secondary">From</dt><dd>{{ \App\Services\Problems::SOURCES[$p->source_type] ?? '' }}: {{ $source->title ?? $source->name }}</dd></div>@endif
+                @if ($source)
+                    @php $sourceRoute = ['mission' => 'org.missions.show', 'metric' => 'org.metrics.show', 'problem' => 'org.problems.show', 'task' => 'org.tasks.show'][$p->source_type] ?? null; @endphp
+                    <div class="py-2"><dt class="text-ink-secondary">From</dt><dd>{{ \App\Services\Problems::SOURCES[$p->source_type] ?? '' }}: @if ($sourceRoute)<a class="link" href="{{ route($sourceRoute, $source) }}">{{ $source->title ?? $source->name }}</a>@else{{ $source->title ?? $source->name }}@endif</dd></div>
+                @endif
                 @if ($p->status === 'dropped')<div class="py-2"><dt class="text-ink-secondary">Dropped</dt><dd>@if ($dupOf)Duplicate of <a class="link" href="{{ route('org.problems.show', $dupOf) }}">{{ $dupOf->title }}</a>@else{{ $p->drop_reason }}@endif</dd></div>@endif
             </dl>
             @if ($canMaintain && $p->isOpen())

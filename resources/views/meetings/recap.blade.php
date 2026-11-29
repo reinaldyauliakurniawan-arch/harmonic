@@ -1,5 +1,5 @@
 <section class="max-w-2xl space-y-6">
-    <p class="banner">This meeting ended {{ \App\Services\Calendar::formatDate($cal->local($meeting->ended_at)) }} at {{ $cal->local($meeting->ended_at)->format('H:i') }} after {{ $recap['minutes'] }} minutes.</p>
+    <p class="banner">This meeting ended {{ \App\Services\Calendar::formatDate($cal->local($meeting->ended_at)) }} at {{ $cal->local($meeting->ended_at)->format('H:i') }} after {{ $meeting->length() }}.</p>
     <dl class="grid grid-cols-2 gap-y-2">
         <dt class="text-ink-secondary">Average rating</dt><dd>{{ $recap['rating'] !== null ? number_format($recap['rating'], 1) : '–' }}</dd>
         <dt class="text-ink-secondary">Present</dt><dd>{{ collect($recap['present'])->map(fn ($id) => $names[$id]->name ?? '')->join(', ') ?: '–' }}</dd>

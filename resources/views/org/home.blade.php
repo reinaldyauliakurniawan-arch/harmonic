@@ -10,7 +10,7 @@
             [count($meetings ?: []), \Illuminate\Support\Str::plural('meeting', count($meetings ?: [])).' coming up', route('org.meetings.index')],
         ]);
     @endphp
-    <ul class="mb-10 grid gap-px overflow-hidden rounded-[12px] bg-line shadow-[var(--shadow-group)] {{ count($figures) === 4 ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-1 sm:grid-cols-3' }}" aria-label="This week at a glance">
+    <ul class="mb-10 grid gap-px overflow-hidden rounded-[12px] bg-line shadow-[var(--shadow-group)] {{ count($figures) === 4 ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-3' }}" aria-label="This week at a glance">
         @foreach ($figures as [$n, $label, $href])
             <li class="bg-surface"><a href="{{ $href }}" class="flex h-full flex-col gap-1 px-4 py-4 transition-colors hover:bg-hover">
                 <span class="figure {{ $n ? '' : 'text-ink-muted' }}">{{ $n }}</span>

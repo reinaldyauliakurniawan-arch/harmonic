@@ -83,7 +83,7 @@
                 <form method="POST" action="{{ route('org.solve.evaluate', $p) }}" class="mt-6 max-w-xl space-y-4" novalidate>
                     @csrf {!! $hidden !!}
                     <h3 class="subheading">Did it work?</h3>
-                    <x-field name="evaluation_result" label="Result" type="select" :options="['worked' => 'Worked', 'partly' => 'Partly', 'failed' => 'Failed']" />
+                    <x-field name="evaluation_result" label="Result" type="select" :options="['' => 'Not checked yet', 'worked' => 'Worked', 'partly' => 'Partly', 'failed' => 'Failed']" />
                     <x-field name="evaluation" label="What happened" type="textarea" rows="2" maxlength="2000" />
                     <button class="btn">Save evaluation</button>
                 </form>

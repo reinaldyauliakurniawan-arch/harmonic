@@ -62,7 +62,7 @@ class Metrics
     }
 
     /** Accepts digits, one decimal point, and a minus sign; strips thousand separators and %. */
-    public static function parse(string $raw): ?float
+    public static function parse(string $raw, ?int $decimals = null): ?float
     {
         $s = str_replace([',', '%', ' ', "\u{00A0}"], '', trim($raw));
         if ($s === '') {
@@ -70,6 +70,10 @@ class Metrics
         }
         if (! preg_match('/^-?\d*\.?\d+$|^-?\d+\.$/', $s)) {
             throw ValidationException::withMessages(['value' => 'Enter a number, like 1,500 or 12.5.']);
+        }
+        // Saving would round the extra digits away without telling the person who typed them.
+        if ($decimals !== null && strlen(rtrim(substr(strrchr($s, '.') ?: '.', 1), '0')) > $decimals) {
+            throw ValidationException::withMessages(['value' => $decimals === 0 ? 'Use a whole number for this metric.' : 'Use up to '.$decimals.' decimal '.($decimals === 1 ? 'place' : 'places').' for this metric.']);
         }
 
         return (float) $s;
@@ -146,7 +150,7 @@ class Metrics
 
                 return $row;
             }
-            $value = self::parse((string) $raw);
+            $value = self::parse((string) $raw, (int) $metric->decimals);
             if ($value === null) {
                 $row?->delete();
 

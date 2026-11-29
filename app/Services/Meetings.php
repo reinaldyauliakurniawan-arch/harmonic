@@ -105,7 +105,8 @@ class Meetings
     /** Tasks created during the meeting by its team or from it. */
     public function tasksCreated(Meeting $m)
     {
-        $end = $m->ended_at ?? now();
+        // A meeting left open must not claim every task made in the days after it; none runs past three hours.
+        $end = min($m->ended_at ?? now(), $m->started_at->copy()->addHours(3));
 
         return Task::where(fn ($q) => $q->where('source_type', 'meeting')->where('source_id', $m->id)
             ->orWhere(fn ($q) => $q->where('team_seat_id', $m->team_seat_id)->whereBetween('created_at', [$m->started_at, $end])))

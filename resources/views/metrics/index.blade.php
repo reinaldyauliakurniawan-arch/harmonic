@@ -1,8 +1,10 @@
 @php
     $now = $cal->currentWeekStart()->toDateString();
+    $recent = [$cal->currentWeekStart(), $cal->currentWeekStart()->subWeek()];
+    $canEnterAny = ! ($archived ?? false) && collect($groups ?? [])->flatten(1)->contains(fn ($m) => $metrics->canEnter($m, $recent[0]) || $metrics->canEnter($m, $recent[1]));
 @endphp
 <x-app title="Metrics Dashboard" wide>
-    <x-page-header title="Metrics Dashboard" description="Each team's weekly numbers against their goals. Click a cell to enter a value.">
+    <x-page-header title="Metrics Dashboard" :description="$canEnterAny ? 'Each team\'s weekly numbers against their goals. Click a cell to enter a value.' : 'Each team\'s weekly numbers against their goals. The team leader and each metric\'s owner enter values.'">
         <x-slot:actions>
             @if ($canCreate && $team)<a href="{{ route('org.metrics.create', ['team' => $team]) }}" class="btn btn-primary">Add a metric</a>@endif
         </x-slot:actions>
@@ -52,7 +54,7 @@
                     @foreach ($groups as $seatId => $list)
                         @php $seat = $f->seat($seatId); $canSort = ! $archived && auth()->user()->can('update', $list->first()) && $list->count() > 1; @endphp
                         <tbody @if ($canSort) x-data="sortable" data-url="{{ route('org.metrics.order') }}" @endif>
-                            <tr class="group-row"><th colspan="{{ count($weeks) + 3 }}" class="first"><span class="label text-ink">{{ $seat?->title ?? 'Removed seat' }}</span> <span class="text-small font-normal text-ink-secondary">{{ $seat?->holder?->name ?? 'Vacant' }}</span></th></tr>
+                            <tr class="group-row"><th colspan="{{ count($weeks) + 3 }}" class="first"><span><span class="label text-ink">{{ $seat?->title ?? 'Removed seat' }}</span> <span class="text-small font-normal text-ink-secondary">{{ $seat?->holder?->name ?? 'Vacant' }}</span></span></th></tr>
                             @foreach ($list as $m)
                                 @php $mv = $values[$m->id] ?? collect(); @endphp
                                 <tr data-url="{{ route('org.metrics.value', $m) }}" data-sort-id="{{ $m->id }}" @if ($canSort) @dragover.prevent="over" @drop.prevent="drop" @endif>
@@ -94,7 +96,7 @@
                     </form>
                 </dialog>
             </div>
-            <p class="help mt-3">Enter saves and moves down, Tab saves and moves right, Escape cancels. Clearing a cell removes the value.</p>
+            @if ($canEnterAny)<p class="help mt-3">Enter saves and moves down, Tab saves and moves right, Escape cancels. Clearing a cell removes the value.</p>@endif
         @endif
     @endif
 </x-app>

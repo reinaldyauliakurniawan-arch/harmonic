@@ -299,7 +299,7 @@ test('in the meeting: unfinished tasks drop to problems, top three are picked in
     actAs($t['rep'])->post(ou('meetings.drop', [$meeting]), ['type' => 'task', 'id' => $done->id])->assertNotFound();
     actAs($t['rep'])->post(ou('meetings.drop', [$meeting]), ['type' => 'task', 'id' => $other->id])->assertNotFound();
     actAs($t['ops'])->post(ou('meetings.drop', [$meeting]), ['type' => 'task', 'id' => $late->id])->assertForbidden();
-    actAs($t['rep'])->get(ou('problems.show', [Problem::where('source_type', 'task')->firstOrFail()]))->assertOk()->assertSee('Task: Call the bank');
+    actAs($t['rep'])->get(ou('problems.show', [Problem::where('source_type', 'task')->firstOrFail()]))->assertOk()->assertSeeText('Task: Call the bank');
 
     $ps = collect(range(1, 3))->map(fn () => mkProblem($t['lead'], $t['sales']->id));
     actAs($t['lead'])->post(ou('meetings.segment', [$meeting]), ['segment' => 5]);
@@ -446,4 +446,51 @@ test('My Numbers asks for the week that just ended until the team Weekly Meeting
     expect(MetricValue::where('metric_id', $m->id)->where('week_start', '2026-11-09')->value('value'))->toBe(47.0);
     actAs($t['rep'])->post(ou('numbers.store'), ['values' => [$m->id => '12'], 'weeks' => [$m->id => '2026-10-26']])->assertSessionHasNoErrors();
     expect(MetricValue::where('metric_id', $m->id)->where('week_start', '2026-11-16')->value('value'))->toBe(12.0);
+});
+
+test('a meeting left open is called out, reads its length in hours, and does not claim later tasks', function () {
+    $t = orgTree();
+    actAs($t['lead'])->put(ou('teams.cadence', [$t['sales']]), ['meeting_weekday' => 3, 'meeting_time' => '10:00', 'meeting_minutes' => 90]);
+    $event = Event::where('type', 'weekly_meeting')->orderBy('starts_at')->firstOrFail();
+    actAs($t['lead'])->post(ou('meetings.start', [$event]));
+    $meeting = Meeting::firstOrFail();
+    $this->travel(2)->days();
+    mkTask(['title' => 'Made two days later', 'r' => $t['rep']->id, 'due_date' => '2026-11-30'])->forceFill(['team_seat_id' => $t['sales']->id])->save();
+    actAs($t['lead'])->get(ou('meetings.index', ['team' => $t['sales']->id]))->assertOk()->assertSee('is still open, so its problem ranks never reset')->assertSee('Still open');
+    expect(app(Meetings::class)->tasksCreated($meeting)->pluck('title')->all())->not->toContain('Made two days later');
+
+    $meeting->forceFill(['started_at' => now(), 'ended_at' => now()->addMinutes(92)])->save();
+    expect($meeting->fresh()->length())->toBe('1h 32m')->and($meeting->fresh()->isStale())->toBeFalse();
+});
+
+test('values with more decimals than the metric allows are refused, not rounded', function () {
+    $t = orgTree();
+    $m = mkMetric($t, ['decimals' => 0]);
+    actAs($t['rep'])->post(ou('numbers.store'), ['values' => [$m->id => '5.5']])->assertSessionHasErrors(['values.'.$m->id => 'Use a whole number for this metric.']);
+    actAs($t['rep'])->post(ou('numbers.store'), ['values' => [$m->id => '50.0']])->assertSessionHasNoErrors();
+    expect(MetricValue::where('metric_id', $m->id)->value('value'))->toBe(50.0);
+    expect(fn () => Metrics::parse('1.255', 2))->toThrow(ValidationException::class)->and(Metrics::parse('1.25', 2))->toBe(1.25);
+});
+
+test('the dashboard explains who enters values, and Home sends a missing number to its team grid', function () {
+    $t = orgTree();
+    mkMetric($t);
+    actAs($t['admin'])->get(ou('metrics.index', ['team' => $t['sales']->id]))->assertSee('The team leader and each metric&#039;s owner enter values.', false)->assertDontSee('Enter saves and moves down');
+    actAs($t['lead'])->get(ou('metrics.index', ['team' => $t['sales']->id]))->assertSee('Click a cell to enter a value.')->assertSee('Enter saves and moves down');
+    actAs($t['lead'])->get(ou('home'))->assertSee(ou('metrics.index', ['team' => $t['sales']->id]), false);
+});
+
+test('an off-track Mission links to the problem it raised, and the problem links back', function () {
+    $t = orgTree();
+    $mission = mkMission($t['lead'], $t['sales']->id, 'off_track');
+    actAs($t['lead'])->get(ou('missions.show', [$mission]))->assertSee('Raise problem');
+    actAs($t['lead'])->post(ou('problems.store'), ['team_seat_id' => $t['sales']->id, 'title' => 'Pricing is off track', 'horizon' => 'short', 'source_type' => 'mission', 'source_id' => $mission->id]);
+    $p = Problem::where('title', 'Pricing is off track')->firstOrFail();
+    actAs($t['lead'])->get(ou('missions.show', [$mission]))->assertSee('Problem raised: Pricing is off track')->assertDontSee('>Raise problem<', false);
+    actAs($t['lead'])->get(ou('problems.show', [$p]))->assertSee(ou('missions.show', [$mission]), false);
+
+    actAs($t['lead'])->post(ou('solve.start', [$p]), ['mode' => 'quick']);
+    actAs($t['lead'])->post(ou('solve.quick', [$p]), ['statement' => 'Copy sign-off waits on one reviewer.', 'solved' => 1]);
+    actAs($t['lead'])->get(ou('problems.show', [$p]))->assertSee('Not checked yet');
+    actAs($t['lead'])->post(ou('solve.evaluate', [$p]), ['evaluation_result' => '', 'evaluation' => 'Too early'])->assertSessionHasErrors('evaluation_result');
 });

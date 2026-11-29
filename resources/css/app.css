@@ -325,6 +325,8 @@
 
 @layer components {
     .group-row th { background: var(--color-paper); padding-top: 16px; border-left: 0 !important; }
+    /* The heading cell spans the whole table, so only its label can stay pinned while the weeks scroll. */
+    .group-row th > * { position: sticky; left: 16px; display: inline-block; }
     .score td.first, .score th.first { min-width: 220px; max-width: 260px; }
     .row-tools { display: inline-flex; opacity: 0; }
     tr:hover .row-tools, tr:focus-within .row-tools, li:hover .row-tools { opacity: 1; }

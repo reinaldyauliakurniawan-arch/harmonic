@@ -131,6 +131,11 @@ document.addEventListener('alpine:init', () => {
   // Metrics grid inline editing (PRD M-03): Enter saves and moves down, Tab right, Escape cancels.
   Alpine.data('metricGrid', () => ({
     noteTd: null,
+    // Open with the current week at the right edge, so last week and this week are in view on a laptop.
+    init() {
+      const now = this.$root.querySelector('thead th.now');
+      if (now) this.$root.scrollLeft = Math.max(0, now.offsetLeft + now.offsetWidth - this.$root.clientWidth + 8);
+    },
     edit(e) {
       const td = e.target.closest('td[data-week]');
       if (td && e.target.closest('[data-note]')) { e.preventDefault(); this.openNote(td); return; }

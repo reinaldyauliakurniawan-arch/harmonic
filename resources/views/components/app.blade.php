@@ -34,6 +34,7 @@
         <div class="rail-head px-5 pb-4 pt-6">
             <div class="flex items-center justify-between gap-2">
                 <a href="{{ route('org.home') }}" class="wordmark rail-hide block">Harmonic</a>
+                <x-theme-toggle class="rail-hide ml-auto" />
                 <button type="button" class="icon-btn" @click="toggleRail" :aria-expanded="expanded" aria-controls="sidebar-nav" aria-label="Collapse sidebar" x-ref="railButton">
                     <span class="rail-hide"><x-icon name="panel-left-close" /></span><span class="rail-show"><x-icon name="panel-left-open" /></span>
                 </button>
@@ -50,6 +51,7 @@
             <span class="ml-2 truncate text-caption text-ink-secondary">{{ $org->name }}</span>
         </div>
         <div class="flex items-center gap-1">
+            <x-theme-toggle />
             <a href="{{ route('org.search') }}" class="icon-btn" aria-label="Search"><x-icon name="search" /></a>
             @include('partials.account-menu', ['up' => false])
         </div>

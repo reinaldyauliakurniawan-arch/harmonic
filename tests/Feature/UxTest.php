@@ -74,3 +74,13 @@ test('empty states tell an empty space apart from filters that hide everything',
     actAs($t['rep'])->get(ou('problems.index', ['team' => $t['sales']->id, 'tab' => 'solved']))->assertSee('Nothing solved yet')->assertDontSee('Raise anything');
     actAs($t['rep'])->get(ou('boards.index', ['archived' => 1]))->assertSee('No archived boards');
 });
+
+test('the appearance switch works for guests and members and only takes known themes', function () {
+    $this->get('/login')->assertSee('Switch to dark appearance')->assertSee('Switch to light appearance');
+    $this->from('/login')->put(route('profile.theme'), ['theme' => 'dark'])->assertRedirect('/login')->assertCookie('theme', 'dark');
+    $this->from('/login')->put(route('profile.theme'), ['theme' => 'neon'])->assertSessionHasErrors('theme')->assertCookieMissing('theme');
+
+    $t = orgTree();
+    actAs($t['rep'])->get(ou('home'))->assertSee('Switch to light appearance');
+    actAs($t['rep'])->from(ou('home'))->put(route('profile.theme'), ['theme' => 'light'])->assertRedirect(ou('home'))->assertCookie('theme', 'light');
+});

@@ -205,6 +205,10 @@
     .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; color: var(--color-ink-muted); }
     .icon-btn:hover { background: var(--color-hover); color: var(--color-ink); }
     @media (pointer: coarse) { .icon-btn { width: 44px; height: 44px; } }
+    /* Show only the switch toward the other appearance. */
+    button.theme-to-light { display: none; }
+    :root[data-theme="dark"] button.theme-to-light { display: inline-flex; } :root[data-theme="dark"] button.theme-to-dark { display: none; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.theme-to-light { display: inline-flex; } :root:not([data-theme="light"]) button.theme-to-dark { display: none; } }
     .pill-status { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; padding: 2px 8px; border-radius: 9999px; background: var(--color-hover); color: var(--color-ink-secondary); white-space: nowrap; }
     .pill-status.is-doing { background: var(--color-ink); color: var(--color-surface); }
     .pill-status.is-done { background: var(--color-on-track-subtle); color: var(--color-on-track); }

@@ -19,6 +19,8 @@ Route::middleware('guest')->group(function () {
     Route::post('/reset-password', [AuthController::class, 'reset'])->name('password.update');
 });
 
+// Open to guests too: it only sets the appearance cookie.
+Route::put('/profile/theme', [ProfileController::class, 'theme'])->name('profile.theme');
 Route::get('/invitations/{token}', [InvitationController::class, 'show'])->name('invitations.show');
 Route::post('/invitations/{token}', [InvitationController::class, 'accept'])->name('invitations.accept');
 
@@ -28,7 +30,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'password'])->name('profile.password');
-    Route::put('/profile/theme', [ProfileController::class, 'theme'])->name('profile.theme');
 
     Route::middleware('super')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [AdminController::class, 'index'])->name('index');

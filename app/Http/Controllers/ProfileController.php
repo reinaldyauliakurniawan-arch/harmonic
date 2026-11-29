@@ -50,6 +50,6 @@ class ProfileController extends Controller
     {
         $theme = $request->validate(['theme' => 'required|in:system,light,dark'])['theme'];
 
-        return back()->withCookie(cookie()->forever('theme', $theme))->with('status', 'Saved');
+        return back()->withCookie(cookie()->forever('theme', $theme));
     }
 }

@@ -1,0 +1,32 @@
+{
+  "brand": "Harmonic",
+  "tagline": "Run your organization on six sections, one week at a time.",
+  "brief": "An operating platform for teams that plan the quarter, track weekly numbers, solve problems and meet every week. It should feel calm, precise and dependable, in a monochrome interface.",
+  "adjectives": ["calm", "precise", "rhythmic", "dependable"],
+  "criteria": "Success: recognisable at 16 px, one colour by design, distinct from multi-colour and blue productivity marks, explainable in one sentence.",
+  "industry": "saas",
+  "nav": ["Fundamentals", "Weekly Meeting", "Sign in"],
+  "brand_color": "#101010",
+  "greyscale": false,
+  "designer": "Harmonic",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "One tempo",
+      "symbol": "harmonic-symbol.svg",
+      "lockup": "harmonic-horizontal.svg",
+      "idea": "Six equal parts, the six sections, riding one wave together.",
+      "rationale": [
+        "Six bars are the six sections; one wave is the weekly rhythm they share",
+        "Capsule bars and the rounded monoline wordmark are one family of strokes",
+        "Ink on paper only: stands apart in a category of blue and multi-colour marks"
+      ]
+    }
+  ],
+  "recommendation": "One tempo, with the small-size cut for favicons and app icons.",
+  "next_steps": [
+    "Put the favicon and web icons into public/",
+    "Use the symbol next to the wordmark in the sidebar and on the sign-in page",
+    "Run a trademark search before public launch"
+  ]
+}

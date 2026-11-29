@@ -1,5 +1,5 @@
 @props(['symbol' => false])
-{{-- Drawn from .jez/logo/kit (harmonic-horizontal.svg); currentColor lets it follow light and dark. --}}
+{{-- Drawn from resources/brand/harmonic-horizontal.svg; currentColor lets it follow light and dark. --}}
 @if ($symbol)
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 30 213 182" role="img" aria-label="Harmonic" {{ $attributes->merge(['class' => 'block w-auto']) }}>
     <g fill="currentColor"><rect x="0" y="57" width="24" height="108" rx="12"/><rect x="37" y="42" width="24" height="108" rx="12"/><rect x="74" y="57" width="24" height="108" rx="12"/><rect x="111" y="87" width="24" height="108" rx="12"/><rect x="148" y="102" width="24" height="108" rx="12"/><rect x="185" y="87" width="24" height="108" rx="12"/></g>
